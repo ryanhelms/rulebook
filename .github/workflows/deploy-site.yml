@@ -82,9 +82,15 @@ jobs:
         working-directory: ${{ env.SITE_PATH }}
         run: |
           if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund
+            npm ci --no-audit --no-fund || {
+              echo "::error::npm ci failed. If @ryanhelms/* returned 403 read_package, provision PACKAGES_READ_TOKEN from ryanhelms/plugin-deploy-vault (run: npm run setup:github) or grant Actions read access on the package."
+              exit 1
+            }
           else
-            npm install --no-audit --no-fund
+            npm install --no-audit --no-fund || {
+              echo "::error::npm install failed. If @ryanhelms/* returned 403 read_package, provision PACKAGES_READ_TOKEN from ryanhelms/plugin-deploy-vault (run: npm run setup:github) or grant Actions read access on the package."
+              exit 1
+            }
           fi
 
       - name: Typecheck, test, and build static website
@@ -115,13 +121,19 @@ jobs:
             console.log("Verified dist/version.json:", v);
           '
 
-      - name: Warn when Cloudflare token is missing
-        if: github.event_name != 'pull_request' && github.repository != 'ryanhelms/plugin-site-template' && env.CF_TOKEN == ''
+      - name: Verify Cloudflare deployment secrets on main
+        if: github.event_name != 'pull_request' && github.repository != 'ryanhelms/plugin-site-template'
         run: |
-          echo "::warning::CLOUDFLARE_API_TOKEN secret is not set; static site built and verified, but Cloudflare deploy was skipped."
+          MISSING=()
+          [ -z "$CF_TOKEN" ] && MISSING+=("CLOUDFLARE_API_TOKEN")
+          [ -z "$CF_ACCOUNT" ] && MISSING+=("CLOUDFLARE_ACCOUNT_ID")
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            echo "::error::Missing Cloudflare secret(s): ${MISSING[*]}. Run 'npm run setup:github' locally or dispatch 'provision-repo.yml' in ryanhelms/plugin-deploy-vault for $GITHUB_REPOSITORY."
+            exit 1
+          fi
 
       - name: Deploy to Cloudflare Workers Static Assets
-        if: github.event_name != 'pull_request' && github.repository != 'ryanhelms/plugin-site-template' && env.CF_TOKEN != ''
+        if: github.event_name != 'pull_request' && github.repository != 'ryanhelms/plugin-site-template'
         working-directory: ${{ env.SITE_PATH }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

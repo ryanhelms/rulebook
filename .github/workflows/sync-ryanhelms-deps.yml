@@ -39,7 +39,10 @@ jobs:
       - name: Check for newer @ryanhelms/* packages
         id: check
         run: |
-          node "site/scripts/sync-ryanhelms-deps.mjs" --dirs "$SYNC_DIRS" --scope "@ryanhelms" --github-output "$GITHUB_OUTPUT"
+          node "site/scripts/sync-ryanhelms-deps.mjs" --dirs "$SYNC_DIRS" --scope "@ryanhelms" --github-output "$GITHUB_OUTPUT" || {
+            echo "::error::Failed querying @ryanhelms/* GitHub Packages. Provision PACKAGES_READ_TOKEN from ryanhelms/plugin-deploy-vault (run: npm run setup:github)."
+            exit 1
+          }
 
       - name: Refresh lockfiles and verify builds
         if: steps.check.outputs.updated == 'true'

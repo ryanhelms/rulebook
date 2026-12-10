@@ -2,8 +2,8 @@
   "version": 1,
   "hub": "plugin-rulebook-hub",
   "remote": "https://github.com/ryanhelms/plugin-rulebook-hub.git",
-  "commit": "15425e90fc64a8eae7db0a5d089645315358e67c",
-  "pulledAt": "2026-12-10T18:56:34.248Z",
+  "commit": "3104e23035fd8cb45efec13614144e4d53763721",
+  "pulledAt": "2026-12-10T19:24:44.487Z",
   "files": {
     "hub/plugin-rulebook-hub/global/core.md": {
       "source": "rules/global/core.md",
@@ -11,7 +11,7 @@
     },
     "hub/plugin-rulebook-hub/global/security-no-secrets.md": {
       "source": "rules/global/security-no-secrets.md",
-      "sha256": "498aeaa4715339619a83df583925bdd9623999a4b4a21e193f702cc827c78eca"
+      "sha256": "02e12b2aac3d95c862d5b896b02be82c7135355bf2fa772eae8c65bdb6909526"
     },
     "hub/plugin-rulebook-hub/stacks/helms-console-ui.md": {
       "source": "rules/stacks/helms-console-ui.md",
@@ -27,7 +27,7 @@
     },
     "hub/plugin-rulebook-hub/workflows/cloudflare-static-deploy.md": {
       "source": "rules/workflows/cloudflare-static-deploy.md",
-      "sha256": "00818d597c3161ea3e2e490024b0f67d3c009109fd7d5b04177751da740d6ecc"
+      "sha256": "401360a779d8f85ee93f291fd41275a43726418309cbd9bd728eb51c28dea0a6"
     },
     "hub/plugin-rulebook-hub/workflows/git-branching.md": {
       "source": "rules/workflows/git-branching.md",
