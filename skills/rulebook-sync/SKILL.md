@@ -1,22 +1,26 @@
 ---
 name: rulebook-sync
-description: Compile canonical .rules/ files into Claude Code, Codex, and Antigravity projections, check for drift without writing (--check), prune stale generated files, and report harness budgets.
+description: Compile canonical rules into Claude Code, Codex, and Antigravity projections for project or global scope, check drift (--check), pull centralized hub updates, and inspect harness budgets.
 ---
 
 # Sync Canonical Rules (`rulebook-sync`)
 
-Project `.rules/**/*.md` deterministically into `AGENTS.md`, `CLAUDE.md`, `.claude/rules/`, `.claude/skills/`, and `.agents/rules/`, or verify zero drift.
+Project canonical rules deterministically into native harness files for **project** or **global** scope, optionally refreshing subscribed centralized hub rules first.
 
 ## Procedure
 
-1. **Choose write vs read-only check**:
-   - For CI or drift verification: call `rules_sync` with `{"check": true}` (CLI fallback: `node <plugin>/scripts/rulebook.mjs check`).
-   - To compile and prune stale projections: call `rules_sync` with `{"check": false}` (CLI fallback: `node <plugin>/scripts/rulebook.mjs sync`).
+1. **Check status and hub freshness (if subscribed)**:
+   - Call `rules_status` to see whether project/global scopes are initialized and whether a centralized hub subscription is enabled.
+   - If the user wants to pull upstream hub updates first, call `hub_sync(scope, check: false, fetch: true)` (or `hub_sync(scope, check: true)` to inspect without writing).
 
-2. **Handle conflicts safely**:
-   - If `rules_sync` reports `conflicts` (hand-authored files in `AGENTS.md`, `CLAUDE.md`, `.claude/rules/`, or `.agents/rules/` lacking the rulebook sentinel), **never pass `force: true` blindly**.
-   - Show the conflicting paths to the user and recommend running `rulebook-migrate` (or switching `agentsMdMode` to `"managed-section"`) so no hand-written instructions are lost.
+2. **Compile projections or check drift**:
+   - Read-only drift check: call `rules_sync(scope, check: true)`.
+   - Write & prune stale projections: call `rules_sync(scope, check: false)`.
 
-3. **Report summary & budgets**:
-   - Call `rules_audit` to include the current budget summary (`AGENTS.md` bytes vs 24 KB Antigravity cap, combined `AGENTS.md` bytes vs 32 KiB Codex cap, line count vs Claude 200-line target).
-   - Summarize `created`, `updated`, `pruned`, and `unchanged` projection files concisely.
+3. **Handle conflicts safely**:
+   - Never pass `force: true` blindly on `conflicts`.
+   - For unmanaged projection conflicts, recommend `rulebook-migrate` or `managed-section` mode.
+   - For locally modified `.rules/hub/<hub>/` files, offer `hub_store` to push upstream or moving the change into a local rule with `overrides: "hub/<hub>/<rel>"`.
+
+4. **Summarize results & budgets**:
+   - Call `rules_audit(scope)` and report created/updated/pruned files alongside current byte/line/token budgets.

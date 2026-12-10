@@ -53,6 +53,16 @@ Use this index before creating, updating, or migrating rules so every canonical 
 4. **Keep `CLAUDE.md` as a 1-line `@AGENTS.md` shim** — protects against `CLAUDE.local.md` suppressing native `AGENTS.md`, fires `InstructionsLoaded`, and works with `--add-dir` (`rulebook://docs/claude/rules-discovery`).
 5. **Commit generated projections** — Claude Cloud sessions, Antigravity Remote Agents, and Codex PR review read committed git files only.
 
+## Global Scope & Optional Centralized Hub Repositories
+
+- **Global scope (`~/.config/rulebook/`, honoring `RULEBOOK_HOME` and `XDG_CONFIG_HOME`)**:
+  - Canonical global rules live in `~/.config/rulebook/rules/` and project safely into `~/.claude/CLAUDE.md` + `~/.claude/rules/rulebook/` + `~/.claude/skills/rule-*/SKILL.md`, `~/.codex/AGENTS.md`, and `~/.gemini/config/AGENTS.md` + `~/.gemini/config/rules/rulebook--*.md`.
+  - Global root files default to `managed-section` (`<!-- rulebook:begin -->` … `<!-- rulebook:end -->`) so personal notes are never overwritten.
+- **Optional centralized hub repository**:
+  - Dedicated user-selected git repo (`rulebook-hub.json`, `rules/**/*.md`, composable `packs/*.json`) registered in `~/.config/rulebook/config.json`.
+  - Subscribed rules materialize into `.rules/hub/<hub>/` (or `~/.config/rulebook/rules/hub/<hub>/`) with SHA-256 locking in `hub-lock.json` so Cloud, Remote Agents, Windows, and PR review work identically without symlinks or external imports.
+  - Project `.rules/config.json` references hubs by logical `name` (or relative path / git `remote`), never machine-specific absolute paths. Local rules can cleanly override pulled hub rules via `overrides: "hub/<hub>/<rel>"`.
+
 ## Provider Reference Catalog
 
 - **Claude Code**: `rules-discovery`, `modular-rules`, `imports-and-symlinks`, `budgets-and-auditing`, `plugins`

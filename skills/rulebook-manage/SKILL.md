@@ -1,35 +1,31 @@
 ---
 name: rulebook-manage
-description: Create, update, re-scope, or delete canonical repository rules in .rules/, grounded in bundled Claude Code, Codex, and Antigravity reference docs, and automatically sync all harness projections.
+description: Create, update, override, re-scope, or delete canonical rules at project (.rules/) or global (~/.config/rulebook/rules/) scope, grounded in bundled Claude Code, Codex, and Antigravity reference docs.
 ---
 
 # Manage Canonical Rules (`rulebook-manage`)
 
-Author, edit, re-scope, or delete rules in `.rules/` and keep every harness projection synchronized.
+Author, edit, re-scope, override, or delete canonical rules in project (`.rules/`) or global (`~/.config/rulebook/rules/`) scope and keep every harness projection synchronized.
 
 ## Procedure
 
-1. **Choose the right mechanism before writing a rule**:
-   - **Always-on invariant** (`mode: always`): repo-wide build/test commands, architectural boundaries, non-negotiable conventions needed on every turn. Keep combined `AGENTS.md` under 200 lines and under 24,000 bytes.
-   - **File / package constraint** (`mode: glob`): rules tied to specific file types, layers, or monorepo packages (`paths: ["src/api/**/*.{ts,tsx}"]`).
-   - **Topic-triggered domain guide** (`mode: on-demand`): domain rules matched by `description` when no clean glob fits (e.g., database migrations, auth architecture).
-   - **Explicit checklist / rubric** (`mode: manual`): checklists invoked on explicit request (release checks, security reviews).
-   - **Not a rule**:
-     - Multi-step interactive workflows -> put in a **Skill**, not a rule.
-     - Hard security / shell blocks -> put in deterministic **Hooks**, permissions, or Codex **`.codex/rules/*.rules`** execpolicy (call `docs_read(provider: "codex", topic: "execpolicy-rules")` or `docs_matrix(topic: "execpolicy")`).
+1. **Confirm scope and mechanism before writing**:
+   - Determine whether this rule belongs in **project** scope (`scope: "project"`, default), **global** scope (`scope: "global"`), or should be stored in a centralized **hub** (`rulebook-hub` / `hub_store`).
+   - Pick the right `mode`:
+     - `always`: repo- or user-wide invariants needed on every turn (keep `AGENTS.md` < 200 lines and < 24,000 bytes; global always rules share Antigravity's 20,000-token budget with every project).
+     - `glob`: file-type, layer, or monorepo package constraints (`paths: ["src/api/**/*.{ts,tsx}"]`).
+     - `on-demand`: topic-triggered domain guides matched by `description`.
+     - `manual`: explicit checklists or rubrics.
+   - Route non-rules properly: multi-step interactive procedures belong in a **Skill**; deterministic security blocks belong in **Hooks** / permissions / Codex **`.codex/rules/*.rules`** (`docs_matrix(topic: "execpolicy")`).
 
 2. **Consult bundled provider reference docs**:
-   - Call `docs_matrix` for the chosen `mode` (or `monorepo` / `budgets` / `symlinks` when relevant) so the rule obeys Claude Code, Codex, and Antigravity limits.
-   - Use `docs_search` or `docs_read` whenever checking a subtle provider rule (brace-expansion budget, Antigravity `**/` glob normalization, 24 KB / 32 KiB caps).
+   - Call `docs_matrix` for the chosen `mode` (or `global`, `hub`, `monorepo`, `budgets`) so the rule complies with Claude Code, Codex, and Antigravity specs.
+   - Use `docs_search` or `docs_read` for edge cases.
 
-3. **Inspect existing rules to avoid overlap or contradictions**:
-   - Call `rules_list` (and `rules_read` on related rules) before adding or editing.
-   - Ensure the repo is initialized (if `.rules/config.json` is missing, guide the user through `rulebook-init` first).
+3. **Inspect existing rules (and pulled hub rules)**:
+   - Call `rules_list(scope)` (and `rules_read` on related rules).
+   - **Never edit pulled files under `.rules/hub/<hub>/` directly**: to customize a centralized rule for one project, create a local rule with `overrides: "hub/<hub>/<rel>"` (or promote upstream changes with `hub_store`).
 
 4. **Write via MCP & auto-sync**:
-   - To add or update: call `rules_upsert` with `name`, `mode`, crisp `description`, `paths` (if `glob`), optional `harnesses` / `priority`, and concise, verifiable Markdown `body`. (CLI fallback: `node <plugin>/scripts/rulebook.mjs upsert ...`.)
-   - To delete: call `rules_remove` with `name` (automatically prunes stale generated projections).
-
-5. **Review diagnostics**:
-   - Inspect `auditFindings` and `budgets` returned by `rules_upsert`. Fix any warnings (oversized files, brace budget, missing descriptions) immediately.
-   - Report the canonical `.rules/` path changed, every projected harness file updated/pruned, and current `AGENTS.md` byte/line usage.
+   - Call `rules_upsert(scope, name, mode, description, paths, overrides, harnesses, priority, body)` (or `rules_remove(scope, name)`).
+   - Inspect returned `auditFindings` and `budgets`, fixing any warnings before finishing.

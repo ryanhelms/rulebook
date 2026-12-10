@@ -9,7 +9,9 @@
         "${CLAUDE_PLUGIN_ROOT}"
       ],
       "env_vars": [
+        "RULEBOOK_HOME",
         "RULEBOOK_PLUGIN_ROOT",
+        "XDG_CONFIG_HOME",
         "CLAUDE_PLUGIN_ROOT",
         "CODEX_PLUGIN_ROOT",
         "ANTIGRAVITY_PLUGIN_ROOT",

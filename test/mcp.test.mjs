@@ -78,7 +78,7 @@ test('MCP stdio server serves initialize, resources, docs_* tools, and full rule
     assert.equal(byId.get(1).result.serverInfo.name, 'rulebook');
     assert.equal(byId.get(2).result.resources.length, 16);
     assert.match(byId.get(3).result.contents[0].text, /trigger: glob/);
-    assert.equal(byId.get(4).result.tools.length, 12);
+    assert.equal(byId.get(4).result.tools.length, 19);
 
     const matrix = JSON.parse(byId.get(5).result.content[0].text);
     assert.equal(matrix.ok, true);
@@ -119,5 +119,74 @@ test('.mcp.json inline launcher starts server even when ${CLAUDE_PLUGIN_ROOT} is
     assert.deepEqual(responses[0], { jsonrpc: '2.0', id: 1, result: {} });
   } finally {
     fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('MCP stdio server handles global scope, rules_status, and end-to-end hub_* workflow', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'rulebook-mcp-hub-'));
+  const repo = path.join(base, 'repo');
+  const hubDir = path.join(base, 'hub');
+  fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
+  const env = {
+    ...process.env,
+    RULEBOOK_HOME: path.join(base, 'rulebook-home'),
+    CLAUDE_CONFIG_DIR: path.join(base, 'claude'),
+    CODEX_HOME: path.join(base, 'codex'),
+    GEMINI_CONFIG_DIR: path.join(base, 'gemini-config'),
+    GIT_AUTHOR_NAME: 'Test User',
+    GIT_AUTHOR_EMAIL: 'test@example.com',
+    GIT_COMMITTER_NAME: 'Test User',
+    GIT_COMMITTER_EMAIL: 'test@example.com',
+  };
+  try {
+    const requests = [
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'rules_init', arguments: { scope: 'global' } } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'rules_init', arguments: { scope: 'project', repo_path: repo } } },
+      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'hub_init', arguments: { hub_path: hubDir, name: 'central' } } },
+      {
+        jsonrpc: '2.0',
+        id: 4,
+        method: 'tools/call',
+        params: {
+          name: 'hub_store',
+          arguments: {
+            hub_name: 'central',
+            name: 'stacks/go.md',
+            mode: 'glob',
+            description: 'Go conventions',
+            paths: ['**/*.go'],
+            body: '# Go\n\nAlways handle errors.',
+            pack: 'go',
+          },
+        },
+      },
+      { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'hub_browse', arguments: { hub_name: 'central', action: 'catalog' } } },
+      {
+        jsonrpc: '2.0',
+        id: 6,
+        method: 'tools/call',
+        params: { name: 'hub_subscribe', arguments: { scope: 'project', repo_path: repo, hub_name: 'central', packs: ['base', 'go'] } },
+      },
+      { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'hub_sync', arguments: { scope: 'project', repo_path: repo, check: true } } },
+      { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'rules_status', arguments: { repo_path: repo } } },
+    ];
+
+    const { code, responses, stderr } = await runMcpSession(process.execPath, [CLI, 'mcp'], env, repo, requests);
+    assert.equal(code, 0, stderr);
+    const byId = new Map(responses.map((r) => [r.id, JSON.parse(r.result.content[0].text)]));
+
+    assert.equal(byId.get(1).ok, true);
+    assert.equal(byId.get(2).ok, true);
+    assert.equal(byId.get(3).commit.committed, true);
+    assert.equal(byId.get(4).commit.committed, true);
+    assert.equal(byId.get(5).packs.length, 2);
+    assert.equal(byId.get(6).ok, true);
+    assert.equal(byId.get(7).inSync, true);
+    assert.equal(byId.get(8).global.installed, true);
+    assert.equal(byId.get(8).project.initialized, true);
+    assert.equal(byId.get(8).project.hubInSync, true);
+    assert.equal(byId.get(8).hubs.hubs[0].name, 'central');
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
   }
 });

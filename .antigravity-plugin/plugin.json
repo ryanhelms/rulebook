@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "rulebook",
   "displayName": "Rulebook",
-  "version": "0.1.0",
-  "description": "Canonical cross-harness rules manager for Claude Code, OpenAI Codex, and Google Antigravity with bundled per-provider reference docs and MCP tools.",
+  "version": "0.2.0",
+  "description": "Canonical cross-harness rules manager (project, global, and optional centralized hub repositories) for Claude Code, OpenAI Codex, and Google Antigravity with bundled per-provider reference docs and MCP tools.",
   "author": {
     "name": "ryanhelms"
   },
