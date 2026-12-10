@@ -1,33 +1,55 @@
 ---
 type: Overview
 title: Rulebook Overview
-description: Zero-dependency cross-harness rules manager and provider reference MCP server for Claude Code, OpenAI Codex, and Google Antigravity.
+description: Zero-dependency cross-harness rules manager, centralized hub engine, and provider reference MCP server for Claude Code, OpenAI Codex, and Google Antigravity.
 status: stable
-tags: [overview, rulebook, claude, codex, antigravity]
+tags: [overview, rulebook, claude, codex, antigravity, architecture]
 generated:
-  by: plugin-forge/0.4.0
-  at: "2026-12-10T21:15:00Z"
+  by: rulebook/0.2.0
+  at: "2026-12-10T22:35:00Z"
 stale_after: "2027-06-10T00:00:00Z"
 ---
 
 # Rulebook Overview
 
-**Rulebook** lets you author repository and global agent rules once in canonical Markdown (`.rules/` for project scope or `~/.config/rulebook/rules/` for global scope) and compile deterministic, drift-free projections for **Claude Code**, **OpenAI Codex**, and **Google Antigravity** with zero double-loading.
+**Rulebook** is a zero-dependency Node.js (`>=22`) rules manager and stdio MCP server for **Claude Code**, **OpenAI Codex**, and **Google Antigravity**. You author rules once as canonical Markdown with strict YAML frontmatter — at project scope (`.rules/`) or global scope (`~/.config/rulebook/rules/`) — and compile deterministic, drift-free native projections with **zero double-loading**.
 
-## Harness Projection Matrix
+## What Rulebook Ships
+
+- **6 workflow skills** under `skills/`: `rulebook-init`, `rulebook-manage`, `rulebook-sync`, `rulebook-audit`, `rulebook-migrate`, and `rulebook-hub`.
+- **19 stdio JSON-RPC 2.0 MCP tools** (`node scripts/rulebook.mjs mcp`) across bundled provider docs (`docs_*`), project/global rule management (`rules_*`), and optional centralized hub repositories (`hub_*`).
+- **16 bundled MCP resources** (`rulebook://docs/index` and 15 per-provider reference documents under `references/{claude,codex,antigravity}/`).
+- **Standalone embedded CI compiler** (`.rules/sync.mjs`, zero dependencies, Node 18+) emitted via `--embed-sync` for CI runners and teammates without the plugin installed.
+
+## Why Canonical `.rules/` + Compiled Projections?
+
+No agent harness auto-scans `.rules/` or `~/.config/rulebook/rules/`, and each harness enforces incompatible frontmatter keys, glob syntax, directory layouts, and size limits:
+
+| Harness | Project / Global Root | Modular Rules Folder | Key Native Constraints |
+| :--- | :--- | :--- | :--- |
+| **Claude Code** | `CLAUDE.md` (`@AGENTS.md`) / `~/.claude/CLAUDE.md` | `.claude/rules/**/*.md` / `~/.claude/rules/rulebook/` | Reads only `paths:` (missing `paths:` = always-on); 1,000-pattern / 4 MiB brace budget; `CLAUDE.local.md` suppresses bare `AGENTS.md` |
+| **OpenAI Codex** | `AGENTS.md` / `~/.codex/AGENTS.md` | **None** (`.codex/rules/*.rules` is Starlark execpolicy only) | 32 KiB (`32,768` B) combined `project_doc_max_bytes` cap; raw verbatim injection without frontmatter stripping |
+| **Google Antigravity** | `AGENTS.md` / `~/.gemini/config/AGENTS.md` | Flat `.agents/rules/*.md` / `~/.gemini/config/rules/rulebook--*.md` | Mandatory snake_case `trigger:`; single comma-separated `globs:` string (no braces, `**/` prefix on workspace paths); 24 KB per-file cap; 20,000-token aggregate always-on cap |
+
+## Project-Scope Projection Matrix
+
+Rulebook compiles every canonical rule mode into each enabled harness without duplicating content:
 
 | Canonical Mode | Claude Code | OpenAI Codex | Google Antigravity |
 | :--- | :--- | :--- | :--- |
-| `mode: always` | `CLAUDE.md` (`@AGENTS.md` shim) | `AGENTS.md` | `AGENTS.md` |
-| `mode: glob` | `.claude/rules/<relPath>` (`paths:` YAML list) | Compact index row in `AGENTS.md` | Flat `.agents/rules/<slug>.md` (`trigger: glob`, braces expanded, `**/` prefixed) |
-| `mode: on-demand` | `.claude/skills/rule-<slug>/SKILL.md` (`user-invocable: false`) | Compact index row in `AGENTS.md` | Flat `.agents/rules/<slug>.md` (`trigger: model_decision`) |
-| `mode: manual` | `.claude/skills/rule-<slug>/SKILL.md` (`disable-model-invocation: true`) | Compact index row in `AGENTS.md` | Flat `.agents/rules/<slug>.md` (`trigger: manual`) |
+| `mode: always` | `CLAUDE.md` (`@AGENTS.md` shim) -> `AGENTS.md` | `AGENTS.md` (frontmatter stripped, ordered by `priority` asc, then path) | `AGENTS.md` |
+| `mode: glob` | `.claude/rules/<relPath>` (`paths:` YAML list) | Compact row in `AGENTS.md` `## Modular Rules Index` | Flat `.agents/rules/<slug>.md` (`trigger: glob`, braces expanded, `**/` prefixed) |
+| `mode: on-demand` | `.claude/skills/rule-<slug>/SKILL.md` (`user-invocable: false`) or `index-only` | Compact row in `AGENTS.md` `## Modular Rules Index` | Flat `.agents/rules/<slug>.md` (`trigger: model_decision`) |
+| `mode: manual` | `.claude/skills/rule-<slug>/SKILL.md` (`disable-model-invocation: true`) or `index-only` | Compact row in `AGENTS.md` `## Modular Rules Index` | Flat `.agents/rules/<slug>.md` (`trigger: manual`) |
+
+For global-scope paths and `managed-section` behavior, see [Global Scope & Brownfield Migration](../workflows/global-and-migration.md). For full frontmatter and config field definitions, see [Canonical Schema & Frontmatter](../reference/canonical-schema.md).
 
 ## Bundled Provider References
 
-Rulebook ships curated provider documentation under `references/` (mounted read-only in the **Plugin References** bundle in this portal) and exposes them through `docs_list`, `docs_read`, `docs_search`, and `docs_matrix` MCP tools.
+Rulebook bundles 16 curated provider reference documents under `references/` (mounted read-only in the **Plugin References** bundle in this portal) and serves them through `docs_list`, `docs_read`, `docs_search`, and `docs_matrix` — plus MCP `resources/list` and `resources/read`. Every static finding returned by `rules_audit` cites a `rulebook://docs/...` URI for authoritative remediation guidance.
 
 ## Next Steps
 
-- Follow [Quickstart](quickstart.md) to initialize `.rules/`.
-- Learn about [Centralized Hubs & Packs](../workflows/hub-and-packs.md) and [Projections & CI Enforcement](../workflows/projections-and-ci.md).
+- Follow [Quickstart](quickstart.md) to install Rulebook and initialize `.rules/` or `~/.config/rulebook/`.
+- Read [Canonical Schema & Frontmatter](../reference/canonical-schema.md) and [CLI & MCP Reference](../reference/cli-and-mcp.md) for every field, flag, tool, and resource URI.
+- Explore [Centralized Hubs & Packs](../workflows/hub-and-packs.md), [Projections, Budgets & CI](../workflows/projections-and-ci.md), [Global Scope & Brownfield Migration](../workflows/global-and-migration.md), and [Local Development & Testing](../workflows/local-development.md).

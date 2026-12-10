@@ -3,7 +3,7 @@
   "displayName": "Rulebook",
   "version": "0.2.0",
   "headline": "Author agent rules once, compile everywhere",
-  "summary": "Zero-dependency canonical rules manager for Claude Code, OpenAI Codex, and Google Antigravity.",
+  "summary": "Zero-dependency canonical rules manager, centralized hub engine, and provider reference MCP server for Claude Code, OpenAI Codex, and Google Antigravity.",
   "marketplace": "ryanhelms/marketplace",
   "marketplaceAlias": "ryanhelms",
   "repository": "https://github.com/ryanhelms/rulebook",
@@ -14,7 +14,7 @@
       "id": "claude",
       "label": "Claude Code",
       "command": "/plugin install rulebook --marketplace ryanhelms/marketplace",
-      "note": "Restart Claude Code after install."
+      "note": "Restart Claude Code after install (or run claude --plugin-dir <path> for zero-install local dev)."
     },
     {
       "id": "codex",
@@ -26,44 +26,44 @@
       "id": "antigravity",
       "label": "Google Antigravity",
       "command": "cp -R plugins/rulebook ~/.gemini/config/plugins/rulebook",
-      "note": "Ships native Antigravity plugin and MCP manifests."
+      "note": "Ships native .antigravity-plugin/plugin.json and mcp_config.json manifests."
     }
   ],
   "capabilities": [
     {
       "kind": "skill",
       "name": "rulebook-init",
-      "summary": "Initialize project or global rules with embedded sync."
+      "summary": "Initialize project (.rules/) or global (~/.config/rulebook/) rules with optional --embed-sync."
     },
     {
       "kind": "skill",
       "name": "rulebook-hub",
-      "summary": "Create, subscribe, store, and sync shared rulebook hubs."
+      "summary": "Initialize, register, browse, store/promote, subscribe, and sync centralized rulebook hubs."
     },
     {
       "kind": "skill",
       "name": "rulebook-manage",
-      "summary": "Create, update, override, or re-scope canonical rules."
+      "summary": "Create, update, override hub rules, re-scope, or delete canonical rules grounded in provider docs."
     },
     {
       "kind": "skill",
       "name": "rulebook-sync",
-      "summary": "Compile deterministic projections for Claude, Codex, and Antigravity."
+      "summary": "Compile deterministic projections for Claude, Codex, and Antigravity, check drift, and pull hub updates."
     },
     {
       "kind": "skill",
       "name": "rulebook-audit",
-      "summary": "Check frontmatter, globs, harness budgets, and hub freshness."
+      "summary": "Audit frontmatter, glob/brace budgets, harness caps, drift, hub freshness, and semantic bloat."
     },
     {
       "kind": "skill",
       "name": "rulebook-migrate",
-      "summary": "Import AGENTS.md, CLAUDE.md, GEMINI.md, and Cursor rules."
+      "summary": "Preview and import AGENTS.md, CLAUDE.md, GEMINI.md, .claude/rules/, .agents/rules/, and Cursor rules."
     },
     {
       "kind": "mcp",
       "name": "rulebook",
-      "summary": "Zero-dependency MCP server for rules, hubs, and provider docs."
+      "summary": "Zero-dependency stdio MCP server exposing 19 tools (docs_*, rules_*, hub_*) and 16 bundled provider reference resources."
     }
   ],
   "quickstart": [
@@ -73,7 +73,7 @@
     },
     {
       "title": "Subscribe to a shared rulebook hub pack",
-      "command": "node scripts/rulebook.mjs hub subscribe --hub plugin-rulebook-hub --packs plugin-full"
+      "command": "node scripts/rulebook.mjs hub subscribe --hub plugin-site-rulebook-hub --remote https://github.com/ryanhelms/plugin-site-rulebook-hub.git --packs plugin-full"
     },
     {
       "title": "Verify zero drift and harness budgets in CI",
@@ -84,7 +84,7 @@
     {
       "version": "0.2.0",
       "date": "2026-12-10",
-      "summary": "Standalone repository with centralized hub repos, SHA-256 hub-lock.json, global scope, zero-install cross-harness dev workflow, and rulebook.helms.ai static website."
+      "summary": "Standalone repository with centralized hub repos (including plugin-site-rulebook-hub), SHA-256 hub-lock.json, global scope, 19 MCP tools and 16 bundled provider docs, zero-install cross-harness dev workflow, pre-commit docs-sync hook, and rulebook.helms.ai OKF 0.2 docs portal."
     },
     {
       "version": "0.1.0",

@@ -2,5 +2,5 @@
 
 ## Guides
 
-- [Rulebook Overview](overview.md) — Why canonical `.rules/` with compiled harness projections beats hand-maintaining files
-- [Quickstart](quickstart.md) — Install Rulebook and initialize project or global rules
+- [Rulebook Overview](overview.md) — Canonical `.rules/` architecture, zero-double-loading projection matrix, and bundled provider references
+- [Quickstart](quickstart.md) — Install Rulebook across Claude Code, OpenAI Codex, and Google Antigravity, initialize project or global rules, and verify zero drift

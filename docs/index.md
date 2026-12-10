@@ -6,12 +6,12 @@ okf_version: "0.2"
 
 ## Guides
 
-- [Getting Started](getting-started/index.md) — Canonical `.rules/` architecture and multi-harness installation
+- [Getting Started](getting-started/index.md) — Canonical `.rules/` architecture, projection matrix, and multi-harness quickstart
 
 ## Workflows
 
-- [Workflows](workflows/index.md) — Centralized hubs, composable packs, harness projections, and CI drift checks
+- [Workflows](workflows/index.md) — Centralized hubs and packs, projection budgets and CI drift checks, global scope and brownfield migration, and zero-install local development
 
 ## Reference
 
-- [Reference](reference/index.md) — CLI commands and 19 stdio MCP tools
+- [Reference](reference/index.md) — Canonical frontmatter and config schemas, CLI subcommands, 19 stdio MCP tools, and 16 bundled provider reference resources

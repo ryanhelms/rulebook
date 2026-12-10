@@ -1,0 +1,104 @@
+---
+type: Playbook
+title: Local Development & Zero-Install Testing
+description: Test, validate, and debug Rulebook directly from a local git checkout across Claude Code, OpenAI Codex, and Google Antigravity without installing a cached copy.
+status: stable
+tags: [development, testing, mcp, packaging, pre-commit, hooks]
+generated:
+  by: rulebook/0.2.0
+  at: "2026-12-10T22:35:00Z"
+stale_after: "2027-06-10T00:00:00Z"
+---
+
+# Local Development & Zero-Install Testing
+
+Rulebook ships a zero-dependency local development harness (`tools/dev.mjs`) and dual MCP manifests so you can develop, test, and smoke-check live repository code across all three agent harnesses without overwriting an installed marketplace copy.
+
+## Full Verification Suite (`npm run dev:check`)
+
+Run all manifest, unit test, plugin validator, live MCP smoke, and harness shadowing checks in one command:
+
+```bash
+npm run dev:check
+# JSON output or skip unit tests during quick iteration:
+node tools/dev.mjs check --json --skip-test
+```
+
+`runCheck` verifies:
+
+1. **Manifest version parity** across `package.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, and `.antigravity-plugin/plugin.json` (CI in `.github/workflows/ci.yml` also enforces parity with `site/package.json` and `site/plugin.site.json`).
+2. **Antigravity workspace auto-discovery** (`.agents/plugins.json`) and isolation from `vendor.json` `output[]` (ensuring `.agents/` and `tools/` never ship in marketplace bundles).
+3. **Root unit tests** (`npm test` running `node --test test/*.test.mjs`).
+4. **Strict plugin validation**: `claude plugin validate --strict` against a clean `vendor.json`-staged directory (when `claude` CLI is installed) and `agy plugin validate --json` (when `agy` CLI is installed).
+5. **Live stdio MCP smoke tests** for both `mcp_config.json` (direct `${PLUGIN_ROOT}` expansion) and `.mcp.json` (the inline self-locating launcher simulating Codex's literal `${CLAUDE_PLUGIN_ROOT}`), asserting `rules_status` returns `pluginRoot` equal to the live repo checkout.
+6. **Shadowing inspection** across `~/.claude/plugins/installed_plugins.json`, `~/.codex/plugins/cache/`, and `~/.gemini/config/plugins/rulebook`.
+
+## Zero-Install Live Sessions per Harness
+
+### Claude Code
+
+Uses official `--plugin-dir`, which overrides any installed marketplace copy for that session and supports live `/reload-plugins`:
+
+```bash
+npm run dev:claude -- --cwd /path/to/test-repo
+# Or directly:
+claude --plugin-dir /path/to/rulebook
+```
+
+### Google Antigravity
+
+- **Inside the Rulebook repo:** `.agents/plugins.json` auto-loads the live checkout with zero setup.
+- **Across other workspaces:** toggle global live registration in `~/.gemini/config/plugins.json`:
+
+```bash
+npm run dev:antigravity -- on
+npm run dev:antigravity -- status
+npm run dev:antigravity -- off
+```
+
+Note that an installed copy at `~/.gemini/config/plugins/rulebook` takes precedence over global `~/.gemini/config/plugins.json`; `dev:antigravity -- status` warns if a shadow copy exists.
+
+### OpenAI Codex
+
+Launches Codex with live repo MCP overrides via `-c mcp_servers.rulebook...` and `RULEBOOK_PLUGIN_ROOT`:
+
+```bash
+npm run dev:codex -- --cwd /path/to/test-repo
+
+# Stage a clean vendor.json bundle (no .git/) into a local dev marketplace for full skill testing:
+npm run dev:codex -- --sync-plugin --cwd /path/to/test-repo
+npm run dev:codex -- --clean-plugin
+```
+
+## Dual MCP Manifests & `pluginRoot` Verification
+
+- `mcp_config.json` (Antigravity native): runs `node ${PLUGIN_ROOT}/scripts/rulebook.mjs mcp`.
+- `.mcp.json` (Claude Code + Codex): uses a short inline Node launcher that keeps `cwd` bound to the caller's workspace while resolving the installed plugin root in priority order: `${CLAUDE_PLUGIN_ROOT}` arg -> `RULEBOOK_PLUGIN_ROOT` -> harness `*_PLUGIN_ROOT` env vars -> `CODEX_HOME` / `CLAUDE_CONFIG_DIR` / `GEMINI_CONFIG_DIR` direct or cached plugin folders.
+
+At any time inside an active session, call `rules_status` (or `node scripts/rulebook.mjs status`) and check `pluginRoot` to confirm your local checkout is executing rather than a cached install.
+
+## Pre-Commit Docs-Sync & Hygiene Hook
+
+This repository ships a tracked `.githooks/pre-commit` hook backed by `site/scripts/check-docs-precommit.mjs`. Activate it once per clone:
+
+```bash
+cd site && npm run hooks:install
+```
+
+Before every commit, the hook checks staged files across four gates:
+
+1. **Rulebook projection drift** (`.rules/sync.mjs --check`) when `.rules/` or generated rule files are staged.
+2. **OKF 0.2 conformance & loose-doc hygiene** (`site/scripts/validate-deploy-config.mjs`) when `docs/`, `*.md`, `deploy.config.json`, `plugin.site.json`, or `vendor.json` are staged.
+3. **Version parity** between `.claude-plugin/plugin.json` and `site/plugin.site.json` when either is staged.
+4. **Staged code-to-docs parity**: blocks commits modifying public plugin surfaces (`src/`, `lib/`, `cmd/`, `internal/`, `mcp/`, `server/`, `bin/`, `skills/`, `commands/`, `agents/`, `hooks/`, `.claude-plugin/plugin.json`, `package.json`, `vendor.json`) without staged `docs/` or `site/plugin.site.json` updates (pure internal refactors with zero doc impact may explicitly acknowledge via `DOCS_SYNC_OK=1 git commit ...`; never use `--no-verify`).
+
+## Marketplace Vendoring (`vendor.json`)
+
+Whenever the version in `.claude-plugin/plugin.json` changes on `main`, `.github/workflows/vendor.yml` triggers vendoring into `ryanhelms/marketplace` (`plugins/rulebook/`). Only runtime paths listed in `vendor.json` `output[]` are shipped (`.claude-plugin`, `.codex-plugin`, `.antigravity-plugin`, `.mcp.json`, `mcp_config.json`, `lib`, `references`, `scripts`, `skills`, `package.json`, `README.md`, `LICENSE`) — excluding `test/`, `tools/`, `site/`, `.rules/`, and `.agents/`.
+
+## Related Documentation
+
+- [Rulebook Overview](../getting-started/overview.md) — Repository capabilities and architecture
+- [Projections, Budgets & CI](projections-and-ci.md) — Rulebook sync checks and static audit rules
+- [Canonical Schema & Frontmatter](../reference/canonical-schema.md) — Canonical `.rules/` file layout and config schema
+- [CLI & MCP Reference](../reference/cli-and-mcp.md) — MCP transport details, environment variables, and `rules_status`
