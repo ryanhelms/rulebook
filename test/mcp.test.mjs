@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const PLUGIN_ROOT = fileURLToPath(new URL('..', import.meta.url));
+const CLI = path.join(PLUGIN_ROOT, 'scripts', 'rulebook.mjs');
+const MCP_JSON = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, '.mcp.json'), 'utf8'));
+
+function runMcpSession(command, args, env, cwd, requests) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
+    const responses = [];
+    let stderr = '';
+    let buf = '';
+
+    child.stdout.on('data', (chunk) => {
+      buf += chunk.toString('utf8');
+      let idx;
+      while ((idx = buf.indexOf('\n')) !== -1) {
+        const line = buf.slice(0, idx).trim();
+        buf = buf.slice(idx + 1);
+        if (line) responses.push(JSON.parse(line));
+      }
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString('utf8');
+    });
+    child.on('error', reject);
+    child.on('close', (code) => resolve({ code, responses, stderr }));
+
+    for (const req of requests) {
+      child.stdin.write(`${JSON.stringify(req)}\n`);
+    }
+    child.stdin.end();
+  });
+}
+
+test('MCP stdio server serves initialize, resources, docs_* tools, and full rules_* workflow', async () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'rulebook-mcp-'));
+  fs.mkdirSync(path.join(repo, '.git'));
+  try {
+    const requests = [
+      { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25' } },
+      { jsonrpc: '2.0', method: 'notifications/initialized' },
+      { jsonrpc: '2.0', id: 2, method: 'resources/list' },
+      { jsonrpc: '2.0', id: 3, method: 'resources/read', params: { uri: 'rulebook://docs/antigravity/modular-rules' } },
+      { jsonrpc: '2.0', id: 4, method: 'tools/list' },
+      { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'docs_matrix', arguments: { topic: 'glob' } } },
+      { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'rules_init', arguments: { repo_path: repo } } },
+      {
+        jsonrpc: '2.0',
+        id: 7,
+        method: 'tools/call',
+        params: {
+          name: 'rules_upsert',
+          arguments: {
+            repo_path: repo,
+            name: 'api',
+            mode: 'glob',
+            description: 'REST API handler validation rules',
+            paths: ['src/api/**/*.{ts,tsx}'],
+            body: '# API Rules\n\nValidate every request payload.',
+          },
+        },
+      },
+      { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'rules_audit', arguments: { repo_path: repo } } },
+      { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'rules_sync', arguments: { repo_path: repo, check: true } } },
+    ];
+
+    const { code, responses, stderr } = await runMcpSession(process.execPath, [CLI, 'mcp'], process.env, repo, requests);
+    assert.equal(code, 0, stderr);
+    const byId = new Map(responses.map((r) => [r.id, r]));
+
+    assert.equal(byId.get(1).result.serverInfo.name, 'rulebook');
+    assert.equal(byId.get(2).result.resources.length, 16);
+    assert.match(byId.get(3).result.contents[0].text, /trigger: glob/);
+    assert.equal(byId.get(4).result.tools.length, 12);
+
+    const matrix = JSON.parse(byId.get(5).result.content[0].text);
+    assert.equal(matrix.ok, true);
+    assert.ok(matrix.providers.claude && matrix.providers.codex && matrix.providers.antigravity);
+
+    const initOut = JSON.parse(byId.get(6).result.content[0].text);
+    assert.equal(initOut.ok, true);
+
+    const upsertOut = JSON.parse(byId.get(7).result.content[0].text);
+    assert.equal(upsertOut.ok, true);
+    assert.equal(upsertOut.action, 'created');
+
+    const auditOut = JSON.parse(byId.get(8).result.content[0].text);
+    assert.equal(auditOut.ok, true);
+    assert.equal(auditOut.inSync, true);
+
+    const checkOut = JSON.parse(byId.get(9).result.content[0].text);
+    assert.equal(checkOut.ok, true);
+    assert.equal(checkOut.inSync, true);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('.mcp.json inline launcher starts server even when ${CLAUDE_PLUGIN_ROOT} is passed literally (Codex behavior)', async () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'rulebook-launcher-'));
+  try {
+    const serverCfg = MCP_JSON.mcpServers.rulebook;
+    const env = { ...process.env, RULEBOOK_PLUGIN_ROOT: PLUGIN_ROOT };
+    const { code, responses, stderr } = await runMcpSession(
+      serverCfg.command,
+      serverCfg.args,
+      env,
+      repo,
+      [{ jsonrpc: '2.0', id: 1, method: 'ping' }],
+    );
+    assert.equal(code, 0, stderr);
+    assert.deepEqual(responses[0], { jsonrpc: '2.0', id: 1, result: {} });
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
