@@ -2,3 +2,8 @@
 node_modules/
 *.log
 .claude/settings.local.json
+site/node_modules/
+site/dist/
+site/.wrangler/
+site/.wrangler-ci.json
+site/.hallmark/

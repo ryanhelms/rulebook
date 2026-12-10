@@ -1,0 +1,95 @@
+{
+  "name": "rulebook",
+  "displayName": "Rulebook",
+  "version": "0.2.0",
+  "headline": "Author agent rules once, compile everywhere",
+  "summary": "Zero-dependency canonical rules manager for Claude Code, OpenAI Codex, and Google Antigravity.",
+  "marketplace": "ryanhelms/marketplace",
+  "marketplaceAlias": "ryanhelms",
+  "repository": "https://github.com/ryanhelms/rulebook",
+  "license": "MIT",
+  "customDomain": "rulebook.helms.ai",
+  "harnesses": [
+    {
+      "id": "claude",
+      "label": "Claude Code",
+      "command": "/plugin install rulebook --marketplace ryanhelms/marketplace",
+      "note": "Restart Claude Code after install."
+    },
+    {
+      "id": "codex",
+      "label": "OpenAI Codex",
+      "command": "codex plugin marketplace add https://github.com/ryanhelms/marketplace",
+      "note": "Enable rulebook@ryanhelms in /plugins."
+    },
+    {
+      "id": "antigravity",
+      "label": "Google Antigravity",
+      "command": "cp -R plugins/rulebook ~/.gemini/config/plugins/rulebook",
+      "note": "Ships native Antigravity plugin and MCP manifests."
+    }
+  ],
+  "capabilities": [
+    {
+      "kind": "skill",
+      "name": "rulebook-init",
+      "summary": "Initialize project or global rules with embedded sync."
+    },
+    {
+      "kind": "skill",
+      "name": "rulebook-hub",
+      "summary": "Create, subscribe, store, and sync shared rulebook hubs."
+    },
+    {
+      "kind": "skill",
+      "name": "rulebook-manage",
+      "summary": "Create, update, override, or re-scope canonical rules."
+    },
+    {
+      "kind": "skill",
+      "name": "rulebook-sync",
+      "summary": "Compile deterministic projections for Claude, Codex, and Antigravity."
+    },
+    {
+      "kind": "skill",
+      "name": "rulebook-audit",
+      "summary": "Check frontmatter, globs, harness budgets, and hub freshness."
+    },
+    {
+      "kind": "skill",
+      "name": "rulebook-migrate",
+      "summary": "Import AGENTS.md, CLAUDE.md, GEMINI.md, and Cursor rules."
+    },
+    {
+      "kind": "mcp",
+      "name": "rulebook",
+      "summary": "Zero-dependency MCP server for rules, hubs, and provider docs."
+    }
+  ],
+  "quickstart": [
+    {
+      "title": "Initialize canonical project rules with embedded CI sync",
+      "command": "node scripts/rulebook.mjs init --repo . --embed-sync"
+    },
+    {
+      "title": "Subscribe to a shared rulebook hub pack",
+      "command": "node scripts/rulebook.mjs hub subscribe --hub plugin-rulebook-hub --packs plugin-full"
+    },
+    {
+      "title": "Verify zero drift and harness budgets in CI",
+      "command": "node .rules/sync.mjs --check && node scripts/rulebook.mjs audit --repo ."
+    }
+  ],
+  "releases": [
+    {
+      "version": "0.2.0",
+      "date": "2026-12-10",
+      "summary": "Standalone repository with centralized hub repos, SHA-256 hub-lock.json, global scope, zero-install cross-harness dev workflow, and rulebook.helms.ai static website."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-09",
+      "summary": "Initial canonical .rules/ compiler, migrator, auditor, and bundled provider reference docs for Claude Code, Codex, and Antigravity."
+    }
+  ]
+}

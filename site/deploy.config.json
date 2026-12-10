@@ -1,0 +1,32 @@
+{
+  "configured": true,
+  "pluginName": "rulebook",
+  "repository": "https://github.com/ryanhelms/rulebook",
+  "marketplace": "ryanhelms/marketplace",
+  "marketplaceAlias": "ryanhelms",
+  "sitePath": "site",
+  "pluginPath": ".",
+  "cloudflare": {
+    "workerName": "rulebook-site",
+    "customDomain": "rulebook.helms.ai",
+    "compatibilityDate": "2026-11-01"
+  },
+  "rulebook": {
+    "hub": "plugin-rulebook-hub",
+    "remote": "https://github.com/ryanhelms/plugin-rulebook-hub.git",
+    "checkInCi": true
+  },
+  "orgDeps": {
+    "scope": "@ryanhelms",
+    "registry": "https://npm.pkg.github.com",
+    "dirs": [
+      ".",
+      "site"
+    ],
+    "commitMode": "pr"
+  },
+  "requiredSecrets": [
+    "CLOUDFLARE_API_TOKEN",
+    "CLOUDFLARE_ACCOUNT_ID"
+  ]
+}

@@ -447,19 +447,36 @@ export async function runCheck(repoRoot = REPO_ROOT, { skipTest = false, env = p
     });
   }
 
-  // 4. Claude strict validation
+  // 4. Claude strict validation (stages vendor.json output when present so repo-level CLAUDE.md
+  //    from project rulebook projections does not trigger a false plugin-root warning)
   if (commandExists('claude')) {
-    const res = spawnSync('claude', ['plugin', 'validate', '--strict', repoRoot], {
-      cwd: repoRoot,
-      env,
-      encoding: 'utf8',
-    });
-    checks.push({
-      name: 'claude-validate',
-      ok: res.status === 0,
-      exitCode: res.status,
-      error: res.status === 0 ? null : (res.stderr || res.stdout).trim(),
-    });
+    let targetDir = repoRoot;
+    let stageRoot = null;
+    try {
+      if (Array.isArray(meta.vendor?.output) && meta.vendor.output.length > 0) {
+        stageRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'rulebook-claude-validate-'));
+        targetDir = path.join(stageRoot, meta.name);
+        fs.mkdirSync(targetDir, { recursive: true });
+        for (const rel of meta.vendor.output) {
+          const src = path.join(repoRoot, rel);
+          if (fs.existsSync(src)) fs.cpSync(src, path.join(targetDir, rel), { recursive: true });
+        }
+      }
+      const res = spawnSync('claude', ['plugin', 'validate', '--strict', targetDir], {
+        cwd: repoRoot,
+        env,
+        encoding: 'utf8',
+      });
+      checks.push({
+        name: 'claude-validate',
+        ok: res.status === 0,
+        staged: Boolean(stageRoot),
+        exitCode: res.status,
+        error: res.status === 0 ? null : (res.stderr || res.stdout).trim(),
+      });
+    } finally {
+      if (stageRoot) fs.rmSync(stageRoot, { recursive: true, force: true });
+    }
   } else {
     checks.push({ name: 'claude-validate', ok: true, skipped: true, reason: 'claude CLI not found' });
   }
