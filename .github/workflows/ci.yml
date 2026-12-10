@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Manifest versions agree
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const files = [
+              "package.json",
+              ".claude-plugin/plugin.json",
+              ".codex-plugin/plugin.json",
+              ".antigravity-plugin/plugin.json",
+            ];
+            const versions = new Map(files.map((f) => [f, JSON.parse(fs.readFileSync(f, "utf8")).version]));
+            const unique = new Set(versions.values());
+            if (unique.size !== 1 || unique.has(undefined)) {
+              console.error("Manifest versions disagree:", Object.fromEntries(versions));
+              process.exit(1);
+            }
+          '
+      - run: npm test
+      - run: npm install -g @anthropic-ai/claude-code@2.1.339
+      - run: claude plugin validate --strict .

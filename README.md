@@ -51,7 +51,7 @@ codex plugin marketplace add https://github.com/ryanhelms/marketplace
 
 ### Google Antigravity
 
-Copy or link `plugins/rulebook` into `~/.gemini/config/plugins/rulebook` (or register it via `.agents/plugins.json`). Native `.antigravity-plugin/plugin.json` and `mcp_config.json` are included at the plugin root.
+Clone this repository (or copy `plugins/rulebook` from `ryanhelms/marketplace`) into `~/.gemini/config/plugins/rulebook`, or register it via `.agents/plugins.json`. Native `.antigravity-plugin/plugin.json` and `mcp_config.json` are included at the plugin root.
 
 ## Skills
 
@@ -82,3 +82,16 @@ node scripts/rulebook.mjs hub subscribe --hub personal --packs base
 node scripts/rulebook.mjs sync --check
 node scripts/rulebook.mjs audit
 ```
+
+## Development
+
+```bash
+npm test
+claude plugin validate --strict .
+```
+
+Releases are vendored automatically into [ryanhelms/marketplace](https://github.com/ryanhelms/marketplace) via `.github/workflows/vendor.yml` whenever the version in `.claude-plugin/plugin.json` changes.
+
+## License
+
+[MIT](LICENSE)

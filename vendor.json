@@ -1,0 +1,19 @@
+{
+  "$comment": "Read by ryanhelms/marketplace's vendor workflow: test here, then copy runtime paths to the marketplace's plugins/rulebook/. test/ is not shipped.",
+  "enabled": true,
+  "test": "npm test",
+  "output": [
+    ".claude-plugin",
+    ".codex-plugin",
+    ".antigravity-plugin",
+    ".mcp.json",
+    "mcp_config.json",
+    "lib",
+    "references",
+    "scripts",
+    "skills",
+    "package.json",
+    "README.md",
+    "LICENSE"
+  ]
+}
