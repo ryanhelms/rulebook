@@ -195,11 +195,11 @@ test('hub remote git URL resolves via ~/.config/rulebook/cache/ and detects circ
     // Create a local hub and push it to a bare git repo acting as remote
     const srcHub = path.join(base, 'src-hub');
     const bareRemote = path.join(base, 'remote-hub.git');
-    execFileSync('git', ['init', '--bare', bareRemote], { stdio: 'ignore' });
+    execFileSync('git', ['init', '--bare', bareRemote], { env, stdio: 'ignore' });
     assert.equal(initHub(srcHub, { name: 'team', register: false, env }).ok, true);
-    execFileSync('git', ['remote', 'add', 'origin', bareRemote], { cwd: srcHub, stdio: 'ignore' });
-    const branch = execFileSync('git', ['symbolic-ref', '--short', 'HEAD'], { cwd: srcHub, encoding: 'utf8' }).trim();
-    execFileSync('git', ['push', '-u', 'origin', branch], { cwd: srcHub, stdio: 'ignore' });
+    execFileSync('git', ['remote', 'add', 'origin', bareRemote], { cwd: srcHub, env, stdio: 'ignore' });
+    const branch = execFileSync('git', ['symbolic-ref', '--short', 'HEAD'], { cwd: srcHub, env, encoding: 'utf8' }).trim();
+    execFileSync('git', ['push', '-u', 'origin', branch], { cwd: srcHub, env, stdio: 'ignore' });
 
     // Register remote-only hub and resolve it into cache
     registerHub({ name: 'team-remote', remote: `file://${bareRemote}`, defaultBranch: branch, env });
