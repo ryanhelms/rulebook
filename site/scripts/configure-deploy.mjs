@@ -96,7 +96,22 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Validate local deployment configuration
+      - name: Install website dependencies
+        working-directory: \${{ env.SITE_PATH }}
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund || {
+              echo "::error::npm ci failed. If @ryanhelms/* returned 403 read_package, provision PACKAGES_READ_TOKEN from ryanhelms/plugin-deploy-vault (run: npm run setup:github) or grant Actions read access on the package."
+              exit 1
+            }
+          else
+            npm install --no-audit --no-fund || {
+              echo "::error::npm install failed. If @ryanhelms/* returned 403 read_package, provision PACKAGES_READ_TOKEN from ryanhelms/plugin-deploy-vault (run: npm run setup:github) or grant Actions read access on the package."
+              exit 1
+            }
+          fi
+
+      - name: Validate local deployment configuration and OKF documentation
         run: |
           if [ "$GITHUB_REPOSITORY" = "ryanhelms/plugin-site-template" ]; then
             ${validateCmd} --allow-template
@@ -139,21 +154,6 @@ jobs:
           console.log(\`built_at=\${builtAt}\`);
           EOF
 
-      - name: Install website dependencies
-        working-directory: \${{ env.SITE_PATH }}
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund || {
-              echo "::error::npm ci failed. If @ryanhelms/* returned 403 read_package, provision PACKAGES_READ_TOKEN from ryanhelms/plugin-deploy-vault (run: npm run setup:github) or grant Actions read access on the package."
-              exit 1
-            }
-          else
-            npm install --no-audit --no-fund || {
-              echo "::error::npm install failed. If @ryanhelms/* returned 403 read_package, provision PACKAGES_READ_TOKEN from ryanhelms/plugin-deploy-vault (run: npm run setup:github) or grant Actions read access on the package."
-              exit 1
-            }
-          fi
-
       - name: Typecheck, test, and build static website
         working-directory: \${{ env.SITE_PATH }}
         env:
@@ -167,7 +167,7 @@ jobs:
           npm test
           npm run build
 
-      - name: Verify built dist/version.json
+      - name: Verify built dist/version.json and OKF docs endpoints
         working-directory: \${{ env.SITE_PATH }}
         env:
           EXPECTED_VERSION: \${{ steps.meta.outputs.version }}
@@ -179,7 +179,14 @@ jobs:
               console.error(\`version.json mismatch: got \${v.version}, expected \${process.env.EXPECTED_VERSION}\`);
               process.exit(1);
             }
-            console.log("Verified dist/version.json:", v);
+            for (const f of ["dist/docs.json", "dist/docs-index.json", "dist/llms.txt", "dist/llms-full.txt"]) {
+              if (!fs.existsSync(f)) {
+                console.error(\`Missing required docs artifact: \${f}\`);
+                process.exit(1);
+              }
+            }
+            const docs = JSON.parse(fs.readFileSync("dist/docs.json", "utf8"));
+            console.log("Verified dist/version.json & OKF docs:", { version: v.version, concepts: docs.conceptCount, bundles: docs.bundles.length });
           '
 
       - name: Verify Cloudflare deployment secrets on main
@@ -320,12 +327,19 @@ jobs:
 `;
 }
 
-export function renderDependabotConfig({ sitePath = '.' } = {}) {
+export function renderDependabotConfig({ sitePath = '.', hasRootPackageJson = true } = {}) {
   const siteRel = sitePath === '.' ? '.' : sitePath.replace(/^\/+|\/+$/g, '');
-  const siteBlock =
-    siteRel !== '.'
-      ? `  - package-ecosystem: npm
-    directory: /${siteRel}
+  const dirs = [];
+  if (siteRel === '.') {
+    dirs.push('/');
+  } else {
+    if (hasRootPackageJson) dirs.push('/');
+    dirs.push(`/${siteRel}`);
+  }
+  const blocks = dirs
+    .map(
+      (dir) => `  - package-ecosystem: npm
+    directory: ${dir}
     registries:
       - github-packages
     schedule:
@@ -335,9 +349,9 @@ export function renderDependabotConfig({ sitePath = '.' } = {}) {
         patterns:
           - "@ryanhelms/*"
     commit-message:
-      prefix: "chore(deps)"
-`
-      : '';
+      prefix: "chore(deps)"`,
+    )
+    .join('\n');
   return `version: 2
 registries:
   github-packages:
@@ -346,23 +360,14 @@ registries:
     replaces-base: false
     token: \${{secrets.PACKAGES_READ_TOKEN}}
 updates:
-  - package-ecosystem: npm
-    directory: /
-    registries:
-      - github-packages
-    schedule:
-      interval: daily
-    groups:
-      ryanhelms-packages:
-        patterns:
-          - "@ryanhelms/*"
-    commit-message:
-      prefix: "chore(deps)"
-${siteBlock}`;
+${blocks}
+`;
 }
 
 export function configureDeploy({
   siteDir,
+  repoRoot: explicitRepoRoot,
+  pluginPath: explicitPluginPath,
   pluginName,
   displayName,
   repository,
@@ -375,13 +380,29 @@ export function configureDeploy({
   dryRun = false,
 } = {}) {
   const absSite = path.resolve(siteDir || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'));
-  const parentManifestPath = path.resolve(absSite, '..', '.claude-plugin', 'plugin.json');
-  const isSubdirSite = fs.existsSync(parentManifestPath);
-  const repoRoot = isSubdirSite ? path.resolve(absSite, '..') : absSite;
-  const sitePathRel = isSubdirSite ? path.relative(repoRoot, absSite).replace(/\\/g, '/') : '.';
-
-  const parentManifest = isSubdirSite ? readJson(parentManifestPath) : null;
   const existingDeploy = readJson(path.join(absSite, 'deploy.config.json')) || {};
+  const existingSitePath =
+    existingDeploy.sitePath && existingDeploy.sitePath !== '.'
+      ? String(existingDeploy.sitePath).replace(/^\/+|\/+$/g, '')
+      : '';
+  const matchesExistingSitePath =
+    Boolean(existingSitePath) &&
+    absSite.replace(/\\/g, '/').endsWith(`/${existingSitePath}`);
+  const fallbackParentManifest = path.resolve(absSite, '..', '.claude-plugin', 'plugin.json');
+  const repoRoot = explicitRepoRoot
+    ? path.resolve(explicitRepoRoot)
+    : matchesExistingSitePath
+      ? path.resolve(absSite, ...existingSitePath.split('/').map(() => '..'))
+      : fs.existsSync(fallbackParentManifest)
+        ? path.resolve(absSite, '..')
+        : absSite;
+  const sitePathRel =
+    path.resolve(repoRoot) === absSite ? '.' : path.relative(repoRoot, absSite).replace(/\\/g, '/');
+  const isSubdirSite = sitePathRel !== '.';
+  const pluginPathRel = (explicitPluginPath || existingDeploy.pluginPath || '.').replace(/^\/+|\/+$/g, '') || '.';
+  const parentManifestPath = path.resolve(repoRoot, pluginPathRel, '.claude-plugin', 'plugin.json');
+
+  const parentManifest = fs.existsSync(parentManifestPath) ? readJson(parentManifestPath) : null;
   const existingSiteCfg = readJson(path.join(absSite, 'plugin.site.json')) || {};
   const existingPkg = readJson(path.join(absSite, 'package.json')) || {};
 
@@ -407,13 +428,43 @@ export function configureDeploy({
     customDomain !== undefined
       ? String(customDomain).trim()
       : existingDeploy.cloudflare?.customDomain || existingSiteCfg.customDomain || '';
+  const hasRootPkg = fs.existsSync(path.join(repoRoot, 'package.json'));
   const resolvedDirs =
     Array.isArray(orgDepDirs) && orgDepDirs.length > 0
       ? orgDepDirs
       : isSubdirSite
-        ? ['.', sitePathRel]
+        ? hasRootPkg
+          ? ['.', sitePathRel]
+          : [sitePathRel]
         : ['.'];
   const resolvedCommitMode = commitMode || (isSubdirSite ? 'pr' : 'direct');
+
+  const joinRel = (a, b) => (!a || a === '.' ? b : `${a.replace(/\/+$/, '')}/${b}`);
+  const detectDocsMounts = () => {
+    if (Array.isArray(existingDeploy.docs?.mounts) && existingDeploy.docs.mounts.length > 0) {
+      return existingDeploy.docs.mounts;
+    }
+    const mounts = [];
+    const kbRel = joinRel(pluginPathRel, 'knowledge');
+    if (fs.existsSync(path.resolve(repoRoot, kbRel, 'index.md'))) {
+      mounts.push({ id: 'knowledge', label: 'Knowledge Base', kind: 'okf', path: kbRel });
+    }
+    const refsRel = joinRel(pluginPathRel, 'references');
+    if (fs.existsSync(path.resolve(repoRoot, refsRel))) {
+      mounts.push({ id: 'references', label: 'Plugin References', kind: 'markdown-tree', path: refsRel });
+    }
+    const skillsRel = joinRel(pluginPathRel, 'skills');
+    const commandsRel = joinRel(pluginPathRel, 'commands');
+    const agentsRel = joinRel(pluginPathRel, 'agents');
+    const compMount = { id: 'components', label: 'Skills & Commands', kind: 'plugin-components' };
+    if (fs.existsSync(path.resolve(repoRoot, skillsRel))) compMount.skillsPath = skillsRel;
+    if (fs.existsSync(path.resolve(repoRoot, commandsRel))) compMount.commandsPath = commandsRel;
+    if (fs.existsSync(path.resolve(repoRoot, agentsRel))) compMount.agentsPath = agentsRel;
+    if (compMount.skillsPath || compMount.commandsPath || compMount.agentsPath) {
+      mounts.push(compMount);
+    }
+    return mounts;
+  };
 
   const nextDeployCfg = {
     configured: true,
@@ -422,11 +473,20 @@ export function configureDeploy({
     marketplace,
     marketplaceAlias,
     sitePath: sitePathRel,
-    pluginPath: '.',
+    pluginPath: pluginPathRel,
     cloudflare: {
       workerName: resolvedWorker,
       customDomain: resolvedDomain,
       compatibilityDate: existingDeploy.cloudflare?.compatibilityDate || '2026-11-01',
+    },
+    docs: {
+      format: existingDeploy.docs?.format || 'okf-0.2',
+      root: existingDeploy.docs?.root || 'docs',
+      mounts: detectDocsMounts(),
+      checkInCi: existingDeploy.docs?.checkInCi ?? true,
+      strictLooseDocs: existingDeploy.docs?.strictLooseDocs ?? true,
+      ...(existingDeploy.docs?.hygieneRoot ? { hygieneRoot: existingDeploy.docs.hygieneRoot } : {}),
+      ...(existingDeploy.docs?.ignorePaths ? { ignorePaths: existingDeploy.docs.ignorePaths } : {}),
     },
     rulebook: {
       hub: existingDeploy.rulebook?.hub || 'plugin-rulebook-hub',
@@ -459,7 +519,7 @@ export function configureDeploy({
   "assets": {
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
+    "not_found_handling": "single-page-application"
   }${routesLine},
   "observability": {
     "enabled": true
@@ -532,7 +592,7 @@ export function configureDeploy({
     fs.mkdirSync(wfDir, { recursive: true });
     fs.writeFileSync(
       path.join(wfDir, 'deploy-site.yml'),
-      renderLocalDeployWorkflow({ sitePath: sitePathRel, pluginPath: '.' }),
+      renderLocalDeployWorkflow({ sitePath: sitePathRel, pluginPath: pluginPathRel }),
       'utf8',
     );
     touched.push('.github/workflows/deploy-site.yml');
@@ -549,7 +609,7 @@ export function configureDeploy({
     touched.push('.github/workflows/sync-ryanhelms-deps.yml');
 
     const dependabotPath = path.join(repoRoot, '.github', 'dependabot.yml');
-    fs.writeFileSync(dependabotPath, renderDependabotConfig({ sitePath: sitePathRel }), 'utf8');
+    fs.writeFileSync(dependabotPath, renderDependabotConfig({ sitePath: sitePathRel, hasRootPackageJson: hasRootPkg }), 'utf8');
     touched.push('.github/dependabot.yml');
   }
 
@@ -575,6 +635,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToP
     const a = argv[i];
     if (a === '--dry-run') opts.dryRun = true;
     else if (a === '--site-dir' && argv[i + 1]) opts.siteDir = argv[++i];
+    else if (a === '--repo-root' && argv[i + 1]) opts.repoRoot = argv[++i];
+    else if (a === '--plugin-path' && argv[i + 1]) opts.pluginPath = argv[++i];
     else if (a === '--name' && argv[i + 1]) opts.pluginName = argv[++i];
     else if (a === '--display-name' && argv[i + 1]) opts.displayName = argv[++i];
     else if (a === '--repo' && argv[i + 1]) opts.repository = argv[++i];

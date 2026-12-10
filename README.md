@@ -2,6 +2,8 @@
 
 A zero-dependency cross-harness rules manager and provider reference MCP server for **Claude Code**, **OpenAI Codex**, and **Google Antigravity**.
 
+**Documentation:** [rulebook.helms.ai/docs](https://rulebook.helms.ai/docs) · [Knowledge Graph](https://rulebook.helms.ai/docs/graph) · [`/llms.txt`](https://rulebook.helms.ai/llms.txt)
+
 Author repository rules once in `.rules/` (project scope) or `~/.config/rulebook/rules/` (global scope), optionally share rules and composable packs across repos through a **centralized rulebook hub repository**, keep every harness projection deterministic and drift-free, and ground rule authoring in bundled per-provider official rules and plugin reference documentation.
 
 ## Why `.rules/` + Compiled Projections?
