@@ -10,7 +10,11 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "dev:check": "node tools/dev.mjs check",
+    "dev:claude": "node tools/dev.mjs claude",
+    "dev:codex": "node tools/dev.mjs codex",
+    "dev:antigravity": "node tools/dev.mjs antigravity"
   },
   "license": "MIT"
 }

@@ -83,14 +83,37 @@ node scripts/rulebook.mjs sync --check
 node scripts/rulebook.mjs audit
 ```
 
-## Development
+## Development & Zero-Install Local Testing
+
+Test and debug `rulebook` directly from your local git checkout without installing it:
 
 ```bash
-npm test
-claude plugin validate --strict .
+# Run manifest parity checks, unit tests, strict plugin validation,
+# live MCP smoke tests (verifying pluginRoot), and harness shadowing checks
+npm run dev:check
+
+# Claude Code (official --plugin-dir: overrides any installed copy, supports /reload-plugins)
+npm run dev:claude -- --cwd /path/to/test-repo
+# Or directly:
+claude --plugin-dir /path/to/rulebook
+
+# Google Antigravity
+# - Inside this repo: auto-loads live via .agents/plugins.json (no install needed)
+# - Across all other workspaces (live via ~/.gemini/config/plugins.json):
+npm run dev:antigravity -- on
+npm run dev:antigravity -- status
+npm run dev:antigravity -- off
+
+# OpenAI Codex (zero-install live MCP via -c mcp_servers + RULEBOOK_PLUGIN_ROOT)
+npm run dev:codex -- --cwd /path/to/test-repo
+# Full Codex plugin bundle test (.codex-plugin/ + skills/ staged cleanly without .git/):
+npm run dev:codex -- --sync-plugin --cwd /path/to/test-repo
+npm run dev:codex -- --clean-plugin
 ```
 
-Releases are vendored automatically into [ryanhelms/marketplace](https://github.com/ryanhelms/marketplace) via `.github/workflows/vendor.yml` whenever the version in `.claude-plugin/plugin.json` changes.
+`rules_status` (MCP) and `node scripts/rulebook.mjs status` report `pluginRoot`, so you can confirm at any time inside a session that the live repository checkout is executing rather than a cached install.
+
+Releases are vendored automatically into [ryanhelms/marketplace](https://github.com/ryanhelms/marketplace) via `.github/workflows/vendor.yml` whenever the version in `.claude-plugin/plugin.json` changes. `.agents/` and `tools/` are excluded from `vendor.json` so dev tooling never ships in the marketplace bundle.
 
 ## License
 
