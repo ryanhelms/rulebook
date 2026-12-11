@@ -19,14 +19,15 @@ Use this skill when the user wants centralized multi-repo rule sharing via dedic
 - To remove a parent hub: `hub_extend(action: "remove", hub_name, parent_name)`.
 - To set mandatory packs always pulled whenever a hub is used: `hub_extend(action: "set-required-packs", hub_name, required_packs: ["security"])`.
 
-### 3. Register, Browse, Search, or Read Hub Rules
-- Call `hub_register` with `action: "register"` / `"list"` / `"unregister"`.
-- Call `hub_browse` with `action: "catalog"` (shows `extends`, `requiredPacks`, and cross-hub packs), `"search"` + `query`, or `"read"` + `rule_path`.
+### 3. Register, Browse, Search, or Read Hub Rules (Cloneless Streaming Supported)
+- Remote hubs stream directly into memory **without `git clone`** across 8 URI schemes: `github:owner/repo[@ref][#subpath]` (`https://github.com/...`), `gist:<gistId>`, `gitlab:group/repo`, `ssh://[user@]host[:port]/path`, `gdrive:<folder-or-file-id>` (`https://drive.google.com/...`), `s3://bucket/key`, `r2://bucket/key`, and `https://.../hub.tar.gz|.zip|rulebook-hub.json`. Inspect supported transports anytime via `hub_register(action: "transports")`.
+- Call `hub_register` with `action: "register"` / `"list"` / `"unregister"` / `"transports"`.
+- Call `hub_browse` with `action: "catalog"` (shows `extends`, `requiredPacks`, and cross-hub packs), `"search"` + `query`, or `"read"` + `rule_path` (passing `hub_remote` to browse any remote hub directly in memory without cloning).
 
-### 4. Store or Promote Rules & Executable Policies (or Personal Global Setup)
-1. **Markdown rules**: consult `docs_matrix` for `mode`, then call `hub_store` (`locked: true` for base invariants, `overrides: "<parent-hub>/<relPath>"` in child hubs, `pack` + `pack_extends`, or `from_repo_rule` + `link_local: true`).
+### 4. Store or Promote Rules & Executable Policies (or Cloneless Personal Global Setup)
+1. **Markdown rules**: consult `docs_matrix` for `mode`, then call `hub_store` (`locked: true` for base invariants, `overrides: "<parent-hub>/<relPath>"` in child hubs, `pack` + `pack_extends`, `from_repo_rule` + `link_local: true`, or `hub_remote` for cloneless remote commits).
 2. **Executable security policies (`policies/*.json`)**: call `hub_store` with `policy_id` + `policy_rules` (or promote an existing policy via `from_policy_id` + `from_scope` + `link_local: true`) and `pack` so `hub_sync` distributes deterministic `PreToolUse` / Codex Starlark policies across teammates or machines.
-3. **Dedicated Single-User Personal GitHub Repo**: call `hub_init(hub_path, name, remote, from_global: true)` to export `~/.config/rulebook/{rules,policies}` into a personal GitHub repo and link `global.hubs[]`; push on user request via `hub_sync(hub_name, push: true)` and onboard new machines in one call via `rules_bootstrap(scope: "global", personal_remote: "<git-url>")`.
+3. **Dedicated Single-User Personal Hub (Cloneless or Local)**: call `hub_init(from_global: true, remote: "github:<user>/personal-rulebook-hub", name: "<user>-personal")` (or `gist:<id>`, `ssh://...`, `gdrive:<id>`, `s3://...`, `r2://...`, or a local `hub_path`) to export `~/.config/rulebook/{rules,policies}` and link `global.hubs[]` with zero local clone required; onboard new machines in one call via `rules_bootstrap(scope: "global", personal_remote: "github:<user>/personal-rulebook-hub")`.
 
 ### 5. Subscribe 1-to-Many Hubs (Project or Global Scope)
 - Call `hub_subscribe(action: "subscribe", scope, hub_name, packs, include, exclude)` — **upserts by hub name** by default without disturbing other subscribed hubs.

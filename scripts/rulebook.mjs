@@ -25,6 +25,7 @@ import {
   initHub,
   listHubCatalog,
   listHubs,
+  listSupportedTransports,
   pullHubRules,
   pushHub,
   readHubRule,
@@ -197,14 +198,22 @@ async function handleHubCli(rest) {
     return;
   }
 
+  if (sub === 'transports') {
+    printJson({ ok: true, transports: listSupportedTransports() }, true);
+    return;
+  }
+
   if (sub === 'init' || sub === 'export-personal') {
-    const dir = positionals[0] || flags['hub-path'];
-    if (!dir) throw new Error('Usage: rulebook hub init <dir> [--name <name>] [--from-global] [--extends <hub>...] [--no-commit]');
+    const dir = positionals[0] || flags['hub-path'] || null;
     if (sub === 'export-personal' || flags['from-global']) {
+      if (!dir && !flags.remote) {
+        throw new Error('Usage: rulebook hub export-personal [<dir> | --remote <uri>] [--name <name>] [--transport <id>]');
+      }
       const res = exportGlobalToHub(dir, {
         name: flags.name,
         description: flags.description,
         remote: flags.remote,
+        transport: flags.transport || null,
         defaultBranch: flags['default-branch'] || 'main',
         pack: Array.isArray(flags.pack) ? flags.pack[0] : flags.pack || 'personal',
         includePolicies: !flags['no-policies'],
@@ -216,6 +225,7 @@ async function handleHubCli(rest) {
       printJson(res, res.ok);
       return;
     }
+    if (!dir) throw new Error('Usage: rulebook hub init <dir> [--name <name>] [--from-global] [--extends <hub>...] [--no-commit]');
     const res = initHub(dir, {
       name: flags.name,
       description: flags.description,
@@ -271,6 +281,7 @@ async function handleHubCli(rest) {
       name: flags.name,
       hubPath: flags['hub-path'] || positionals[0],
       remote: flags.remote,
+      transport: flags.transport || null,
       defaultBranch: flags['default-branch'] || 'main',
       setDefault: Boolean(flags['set-default']),
     });
@@ -297,6 +308,8 @@ async function handleHubCli(rest) {
       hubName: flags.hub,
       hubPath: flags['hub-path'],
       hubRemote: flags.remote,
+      transport: flags.transport || null,
+      ref: flags.ref || null,
       fetch: Boolean(flags.fetch),
     });
     if (!resolved.ok) {
@@ -327,6 +340,8 @@ async function handleHubCli(rest) {
       repoRoot,
       hubName: flags.hub,
       hubPath: flags['hub-path'],
+      hubRemote: flags.remote,
+      transport: flags.transport || null,
     });
     if (!resolved.ok) {
       printJson(resolved, false);
@@ -369,6 +384,7 @@ async function handleHubCli(rest) {
       hubName: flags.hub,
       hubPath: flags['hub-path'],
       hubRemote: flags.remote,
+      transport: flags.transport || null,
       ref: flags.ref,
       packs,
       include,
@@ -418,6 +434,8 @@ async function handleHubCli(rest) {
       repoRoot,
       hubName: flags.hub,
       hubPath: flags['hub-path'],
+      hubRemote: flags.remote,
+      transport: flags.transport || null,
     });
     if (!resolved.ok) {
       printJson(resolved, false);

@@ -1,12 +1,12 @@
 ---
 type: Guide
 title: Centralized Hubs & Packs
-description: Compose 1-to-many ordered hubs, single-user personal and team-shared GitHub repositories (rules + executable policies), hub-to-hub inheritance, cross-hub pack extends, strict policy locks, SHA-256 lockfiles, provenance inspection, and local overrides.
+description: Compose 1-to-many ordered hubs, cloneless streaming transports (GitHub, Gist, GitLab, SSH, Google Drive, S3, Cloudflare R2, HTTPS), single-user personal and team-shared hubs (rules + executable policies), hub-to-hub inheritance, cross-hub pack extends, strict policy locks, SHA-256 lockfiles, and local overrides.
 status: stable
-tags: [hub, multi-hub, personal, team, policies, inheritance, packs, policy-locks, overrides, lockfile, git]
+tags: [hub, streaming, github, gist, gitlab, ssh, gdrive, s3, r2, multi-hub, personal, team, policies, inheritance, packs, policy-locks]
 generated:
   by: rulebook/0.7.0
-  at: "2026-12-11T19:45:00Z"
+  at: "2026-12-11T20:25:00Z"
 stale_after: "2027-06-11T00:00:00Z"
 ---
 
@@ -89,7 +89,35 @@ When `hub_browse`, `hub_store`, `hub_subscribe`, `hub_extend`, or `hub_sync` res
 2. **Machine-local project binding** in gitignored `.rules/local.json` under `hubLocalPaths.<hubName>`.
 3. **Global hub registry** in `~/.config/rulebook/config.json` under `hubs.<name>.path` (honoring `RULEBOOK_HOME` / `XDG_CONFIG_HOME`).
 4. **Relative `path`** declared on the hub entry in `.rules/config.json` or parent `extends` (only non-absolute paths).
-5. **Remote git cache** cloned/fetched from `hub_remote` / config `remote` / parent `extends[].remote` / registry `remote` into `~/.config/rulebook/cache/<hub>` (supporting branch, tag, or commit SHA `ref`).
+5. **Cloneless Remote Stream (`lib/transports/`)** — streams `rulebook-hub.json`, `packs/*.json`, `rules/**/*.md`, and `policies/*.json` directly into memory (`sourceType: "stream"`) with **zero `git clone`** on disk across 8 remote schemes (`github`, `gist`, `gitlab`, `ssh`, `gdrive`, `s3`, `r2`, `https`), falling back to `~/.config/rulebook/cache/<hub>` only for `file://` or explicit `--transport git` remotes.
+
+## Cloneless Multi-Provider Streaming Transports
+
+Remote hubs do **not** require a local `git clone` or even a `git` binary. Rulebook includes zero-dependency in-memory `.tar` / `.tar.gz` (POSIX USTAR + PAX) and `.zip` (Store + Deflate) streaming codecs plus an AWS SigV4 request signer (`node:crypto`) so you can browse, subscribe, sync, and even **write/publish** rules and executable policies directly over remote APIs (`node scripts/rulebook.mjs hub transports` / `hub_register(action: "transports")`):
+
+| Transport | URI / Shorthand Schemes | Auth Chain (Zero-Config) | Cloneless Write (`store` / `export-personal`) |
+| :--- | :--- | :--- | :--- |
+| **GitHub** (`github`) | `github:owner/repo[@ref][#subpath]`, `gh:owner/repo`, `https://github.com/owner/repo` | `RULEBOOK_GITHUB_TOKEN` -> `GITHUB_TOKEN` -> `gh auth token` -> `git credential fill` -> anonymous (`codeload`) | Atomic multi-file commit via Git Data Trees/Commits API |
+| **GitHub Gist** (`gist`) | `gist:<gistId>[@rev]`, `https://gist.github.com/<user>/<gistId>` | Same GitHub token chain -> anonymous (public/secret Gist URL) | Single-request `PATCH /gists/{id}` (`/` encoded as `__`; synthesizes virtual `base` pack if manifest omitted) |
+| **GitLab** (`gitlab`) | `gitlab:group/repo[@ref][#subpath]`, `gl:group/repo`, `https://gitlab.com/group/repo` | `RULEBOOK_GITLAB_TOKEN` -> `GITLAB_TOKEN` -> `git credential fill` -> anonymous | Atomic multi-file commit via `/api/v4/projects/{id}/repository/commits` |
+| **OpenSSH** (`ssh`) | `ssh://[user@]host[:port]/path[@ref][#subpath]`, `ssh:[user@]host:/path`, `user@host:repo.git` | `ssh-agent` / `~/.ssh/config` (`BatchMode=yes` streaming `git archive` or `tar -cf -`) | Streams USTAR tar over `ssh` stdin (`tar -xf -` + auto `git commit` if remote `.git` exists) |
+| **Google Drive** (`gdrive`) | `gdrive:<id>`, `gdrive://folder/<id>`, `https://drive.google.com/drive/folders/<id>`, `.../file/d/<id>/view` | `RULEBOOK_GDRIVE_TOKEN` -> `GOOGLE_OAUTH_ACCESS_TOKEN` -> `GOOGLE_API_KEY` -> `gcloud auth` -> zero-auth shared `.tar.gz`/`.zip` link | Drive v3 folder file multipart upsert or archive bundle `PATCH` |
+| **AWS S3** (`s3`) | `s3://bucket/hub.tar.gz`, `s3://bucket/prefix/[#subpath]` | `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY` (SigV4) -> anonymous public bucket | SigV4 `PUT` bundle or per-file prefix objects |
+| **Cloudflare R2** (`r2`) | `r2://bucket/hub.tar.gz`, `r2://bucket/prefix/?account_id=<id>` | `R2_ACCESS_KEY_ID` + `R2_SECRET_ACCESS_KEY` + `R2_ACCOUNT_ID` (SigV4) | SigV4 `PUT` bundle or per-file prefix objects |
+| **HTTPS** (`https`) | `https://example.com/hub.tar.gz`, `.../hub.zip`, `.../rulebook-hub.json` | `RULEBOOK_HTTP_BEARER_TOKEN` -> anonymous | Read-only CDN / Cloudflare Pages / Workers stream |
+
+```bash
+# Stream a private personal GitHub hub on a new machine with zero git clone
+node scripts/rulebook.mjs bootstrap --global --personal-remote github:ryanhelms/personal-rulebook-hub
+
+# Export local ~/.config/rulebook/{rules,policies} directly to GitHub or a secret Gist without creating a local clone
+node scripts/rulebook.mjs hub export-personal --remote github:ryanhelms/personal-rulebook-hub --name ryanhelms-personal
+
+# Browse or subscribe to SSH, Google Drive, Cloudflare R2, or GitLab hubs in memory
+node scripts/rulebook.mjs hub browse --remote ssh://ryan@homelab/srv/rulebook-hub
+node scripts/rulebook.mjs hub subscribe --remote gdrive://folder/1AbCdEfGhIjKlMn --packs base
+node scripts/rulebook.mjs hub subscribe --remote r2://helms-rules/org-hub.tar.gz --packs engineering-standards
+```
 
 ## Portable Subscription & Lockfile v2
 

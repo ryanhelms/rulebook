@@ -38,7 +38,7 @@
     {
       "kind": "skill",
       "name": "rulebook-hub",
-      "summary": "Initialize, inherit (extends), register, browse, store/promote, subscribe (1-to-many), reorder, and sync centralized rulebook hubs."
+      "summary": "Initialize, inherit (extends), stream without cloning (GitHub, Gist, GitLab, SSH, GDrive, S3/R2, HTTPS), store/promote, subscribe, and sync hubs."
     },
     {
       "kind": "skill",
@@ -89,7 +89,7 @@
     {
       "version": "0.7.0",
       "date": "2026-12-11",
-      "summary": "Added the Rulebook Optimization & Hygiene Suite (optimize, optimize_rules, optimize_rule_storage, optimize_hubs, optimize_policies, optimize_apply, and rulebook-optimize wizard skill), automatic non-project machine registry (~/.config/rulebook/registry.json) with intelligent cwd / 1..N --repo / recursive --directory target resolution, backup-first Quick Win execution, prose-to-policy graduation, and delta-fingerprinted dirty/staged/edit lifecycle nudges across hooks, MCP tools, and pre-commit (33 MCP tools)."
+      "summary": "Added the Rulebook Optimization & Hygiene Suite (optimize, optimize_rules, optimize_rule_storage, optimize_hubs, optimize_policies, optimize_apply, and rulebook-optimize wizard skill), cloneless multi-provider hub streaming transports (GitHub, Gist, GitLab, SSH, Google Drive, S3, Cloudflare R2, and HTTPS with zero-dep in-memory .tar.gz/.zip codecs, SigV4 signing, and cloneless remote writes), single-user personal & team hub executable policy distribution, automatic non-project machine registry (~/.config/rulebook/registry.json), write-time auto-optimization & conflict interviews, and delta-fingerprinted lifecycle nudges (33 MCP tools)."
     },
     {
       "version": "0.6.0",

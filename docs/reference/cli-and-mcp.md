@@ -6,7 +6,7 @@ status: stable
 tags: [reference, cli, mcp, tools, resources, env, spi, policies, optimize]
 generated:
   by: rulebook/0.7.0
-  at: "2026-12-11T18:40:00Z"
+  at: "2026-12-11T20:25:00Z"
 stale_after: "2027-06-11T00:00:00Z"
 ---
 
@@ -59,12 +59,12 @@ Served via `resources/list` and `resources/read` (`mimeType: text/markdown`) fro
 
 | MCP Tool | CLI Command | Key Arguments & Behavior |
 | :--- | :--- | :--- |
-| `hub_init` | `hub init <dir> [--name <n>] [--remote <url>] [--extends <hub[:packs]>...] [--required-packs <a,b>] [--from-global] [--pack <p>] [--no-policies] [--policy-ids <a,b>] [--dry-run]` / `hub export-personal <dir>` | Scaffold `rulebook-hub.json` v2, `rules/`, `policies/`, `packs/`, and `README.md` (or export personal `~/.config/rulebook/{rules,policies}` into a dedicated personal GitHub hub when `from_global: true`), auto-commit locally, and register globally |
-| `hub_extend` | `hub extend [--hub <n> \| --hub-path <dir>] --parent <p> [--remote <url>] [--parent-path <rel>] [--ref <ref>] [--packs <a,b>] [--include <r>...] [--exclude <r>...] [--remove] [--required-packs <a,b>] [--no-commit]` | MCP `action: "add" \| "remove" \| "set-required-packs"` to manage hub-to-hub `extends` inheritance and `requiredPacks` in `rulebook-hub.json`, refresh hub `README.md`, and auto-commit locally |
-| `hub_register` | `hub list` / `hub register [--name <n>] [--hub-path <dir>] [--remote <url>] [--set-default]` / `hub unregister <name>` | MCP `action: "list" \| "register" \| "unregister"` to manage registered hubs in `~/.config/rulebook/config.json` |
-| `hub_browse` | `hub browse` / `hub search <query>` / `hub read <rule-path>` (each accepts `[--hub <n>] [--hub-path <dir>] [--fetch]`) | MCP `action: "catalog" \| "search" \| "read"` to inspect hub packs (including inherited parent hubs & `requiredPacks`), search rules, or read one hub rule with SHA-256 |
-| `hub_store` | `hub store [<name>] ...` / `hub store-policy [<policy.json>] [--from-policy <id>] [--global] [--pack <p>] [--locked]` | Store or promote a Markdown rule (`from_repo_rule`) OR an executable security policy (`policy_id` / `from_policy_id` + `policy_rules`) into a team or personal hub, update `packs/<pack>.json` (`rules[]` & `policies[]`) and `README.md`, auto-commit locally, and optionally `link_local` |
-| `hub_subscribe` | `hub subscribe [--global \| --repo <dir>] [--hub <n>] [--hub-path <dir>] [--remote <url>] [--packs a,b] [--include <r>...] [--exclude <r>...] [--ref <ref>] [--replace] [--before <h> \| --after <h> \| --position <n>] [--no-pull] [--force] [--fetch]` / `hub unsubscribe <name>` / `hub reorder <h1,h2,...>` | MCP `action: "subscribe" \| "unsubscribe" \| "reorder"` to manage 1-to-many ordered hub subscriptions in `.rules/config.json` v3 (or global `global.hubs[]`), materialize rules into `hub/<origin-hub>/`, write `hub-lock.json` v2, and sync projections |
+| `hub_init` | `hub init <dir> ...` / `hub export-personal [<dir> \| --remote <uri>] [--transport <id>]` | Scaffold `rulebook-hub.json` v2, `rules/`, `policies/`, `packs/`, and `README.md` (or export personal `~/.config/rulebook/{rules,policies}` locally or directly to a cloneless remote like `github:owner/repo` / `gist:<id>` / `ssh://...` / `gdrive:<id>` / `s3://...` / `r2://...` when `from_global: true`) |
+| `hub_extend` | `hub extend [--hub <n> \| --hub-path <dir>] --parent <p> [--remote <url>] [--parent-path <rel>] [--ref <ref>] [--packs <a,b>] [--include <r>...] [--exclude <r>...] [--remove] [--required-packs <a,b>] [--no-commit]` | MCP `action: "add" \| "remove" \| "set-required-packs"` to manage hub-to-hub `extends` inheritance and `requiredPacks` in `rulebook-hub.json` (locally or via cloneless stream write) |
+| `hub_register` | `hub list` / `hub transports` / `hub register [--name <n>] [--hub-path <dir>] [--remote <uri>] [--transport <id>] [--set-default]` / `hub unregister <name>` | MCP `action: "list" \| "register" \| "unregister" \| "transports"` to manage registered hubs in `~/.config/rulebook/config.json` and inspect supported cloneless streaming transports |
+| `hub_browse` | `hub browse` / `hub search <query>` / `hub read <rule-path>` (each accepts `[--hub <n>] [--hub-path <dir>] [--remote <uri>] [--transport <id>] [--ref <ref>] [--fetch]`) | MCP `action: "catalog" \| "search" \| "read"` to inspect hub packs, search rules, or read one hub rule directly in memory without cloning |
+| `hub_store` | `hub store [<name>] [--remote <uri>] ...` / `hub store-policy [<policy.json>] [--remote <uri>] [--from-policy <id>] [--global] [--pack <p>] [--locked]` | Store or promote a Markdown rule (`from_repo_rule`) OR an executable security policy (`policy_id` / `from_policy_id` + `policy_rules`) into a local or cloneless remote hub, updating `packs/<pack>.json` and `README.md` |
+| `hub_subscribe` | `hub subscribe [--global \| --repo <dir>] [--hub <n>] [--hub-path <dir>] [--remote <uri>] [--transport <id>] [--packs a,b] [--include <r>...] [--exclude <r>...] [--ref <ref>] [--replace] [--before <h> \| --after <h> \| --position <n>] [--no-pull] [--force] [--fetch]` / `hub unsubscribe <name>` / `hub reorder <h1,h2,...>` | MCP `action: "subscribe" \| "unsubscribe" \| "reorder"` to manage 1-to-many ordered hub subscriptions (streaming remote hubs directly into `.rules/hub/<origin-hub>/` without local git clones), write `hub-lock.json` v2, and sync projections |
 | `hub_sync` | `hub sync\|check [--global \| --repo <dir>] [--check] [--fetch] [--force]` / `hub push [--hub <n>] [--dry-run]` | Resolve the multi-hub + inheritance DAG, materialize subscribed `rules/` and `policies/` into `hub/<origin-hub>/` with SHA-256 tamper protection, compile projections, or push committed local hub updates to GitHub (`push: true`) |
 
 ## Optimization, Hygiene & Harness Wizard Tools (6)
@@ -94,6 +94,11 @@ Served via `resources/list` and `resources/read` (`mimeType: text/markdown`) fro
 | `CODEX_HOME` | Override OpenAI Codex global directory (default `~/.codex`) |
 | `GEMINI_CONFIG_DIR` | Override Google Antigravity global directory (default `~/.gemini/config`) |
 | `RULEBOOK_NO_OPTIMIZE_HINTS` | Set to `1` to suppress lifecycle optimization nudges in hooks, MCP responses, and pre-commit |
+| `RULEBOOK_HUB_TRANSPORT` | Optional default hub transport override (`auto` \| `stream` \| `github` \| `gist` \| `gitlab` \| `ssh` \| `gdrive` \| `s3` \| `r2` \| `https` \| `git`) |
+| `RULEBOOK_GITHUB_TOKEN` | Token for cloneless GitHub / Gist streaming (falls back to `GITHUB_TOKEN`, `GH_TOKEN`, `gh auth token`, `git credential fill`, or anonymous `codeload`) |
+| `RULEBOOK_GITLAB_TOKEN` | Token for cloneless GitLab streaming (falls back to `GITLAB_TOKEN`, `GL_TOKEN`, or `git credential fill`) |
+| `RULEBOOK_GDRIVE_TOKEN` | OAuth Bearer token for Google Drive v3 folder/file streaming & writes (falls back to `GOOGLE_OAUTH_ACCESS_TOKEN`, `GOOGLE_API_KEY`, `gcloud auth`, or zero-auth shared archive links) |
+| `AWS_ACCESS_KEY_ID` / `R2_ACCESS_KEY_ID` | SigV4 credentials for `s3://` and Cloudflare `r2://` (`R2_ACCOUNT_ID`) cloneless streaming |
 
 ## Related Documentation
 
