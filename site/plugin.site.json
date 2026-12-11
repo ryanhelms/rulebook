@@ -1,7 +1,7 @@
 {
   "name": "rulebook",
   "displayName": "Rulebook",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "headline": "Author agent rules & policies once, compile across 6 harnesses",
   "summary": "Zero-dependency canonical rules, executable security policies, centralized hub engine, Harness SPI IoC consumer/provider, and provider reference MCP server for Claude Code, OpenAI Codex, Google Antigravity, Cursor, GitHub Copilot, and Windsurf.",
   "marketplace": "ryanhelms/marketplace",
@@ -81,6 +81,11 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.6.0",
+      "date": "2026-12-11",
+      "summary": "Registered Harness SPI v0.2 providers for rulebook-engine@0.1 (status, effective-rules, sync, subscribe, explain) and context-provider@1 (budget-aware collect) via scripts/spi-provider.mjs and lib/spi-provider.mjs, guarded all SPI provider/subscription registrations so test RULEBOOK_HOME/HOME overrides without HARNESS_SPI_HOME never clobber global ~/.config/harness-spi/, updated capabilities.json, and preferred generic adapter fields over deprecated rulebookAdapter."
+    },
     {
       "version": "0.5.0",
       "date": "2026-12-11",
