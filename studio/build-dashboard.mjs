@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Bundles studio/main.ts + Atomic Design layers + @modelcontextprotocol/ext-apps + studio/styles.css
-// into a single self-contained CSP-safe HTML file at assets/dashboard.html.
+// into a single self-contained HTML file at assets/dashboard.html. The page is dark first
+// (data-theme="dark" on <html>). Its only outside request is the Helms font stylesheet, which the
+// MCP App resource allows through _meta.ui.csp.resourceDomains (see lib/mcp.mjs).
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -12,11 +15,14 @@ const require = createRequire(import.meta.url);
 
 function resolveEsbuild() {
   const candidates = [
+    ...(process.env.STUDIO_DEPS_ROOT ? [process.env.STUDIO_DEPS_ROOT] : []),
     ROOT,
     path.join(ROOT, 'studio'),
     path.join(ROOT, 'site'),
-    '/Users/ryan/GitHub/ryanhelms/harness-spi',
-    '/Users/ryan/GitHub/ryanhelms/worktrees',
+    path.resolve(ROOT, '..', 'harness-spi'),
+    path.resolve(ROOT, '..', 'worktrees'),
+    path.join(os.homedir(), 'GitHub', 'ryanhelms', 'harness-spi'),
+    path.join(os.homedir(), 'GitHub', 'ryanhelms', 'worktrees'),
   ];
   for (const base of candidates) {
     try {
@@ -46,12 +52,17 @@ export async function buildRulebookDashboard() {
   });
 
   const js = bundled.outputFiles[0]?.text ?? '';
+  // The standalone browser tab shows the Rulebook mark. It is inlined so the page stays one file.
+  const mark = fs.readFileSync(path.join(ROOT, 'assets', 'logo.svg'), 'utf8').replace(/\s*\n\s*/g, '');
+  const icon = `data:image/svg+xml,${encodeURIComponent(mark)}`;
   const html = `<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark light" />
 <title>Rulebook Network Dashboard</title>
+<link rel="icon" type="image/svg+xml" href="${icon}" />
 <style>${css}</style>
 </head>
 <body>

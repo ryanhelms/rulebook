@@ -128,6 +128,9 @@ test('Rulebook Network Dashboard builds full DAG, serves SEP-1865 MCP App resour
     const appRes = listRes.result.resources.find((r) => r.uri === RULEBOOK_DASHBOARD_URI);
     assert.ok(appRes);
     assert.equal(appRes.mimeType, MCP_APP_MIME);
+    const fontOrigins = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
+    assert.equal(appRes._meta.ui.prefersBorder, false);
+    assert.deepEqual(appRes._meta.ui.csp.resourceDomains, fontOrigins);
 
     const readRes = await handleRpc(
       { jsonrpc: '2.0', id: 2, method: 'resources/read', params: { uri: RULEBOOK_DASHBOARD_URI } },
@@ -135,6 +138,8 @@ test('Rulebook Network Dashboard builds full DAG, serves SEP-1865 MCP App resour
     );
     assert.equal(readRes.result.contents[0].mimeType, MCP_APP_MIME);
     assert.ok(readRes.result.contents[0].text.includes('Rulebook Network Dashboard'));
+    assert.equal(readRes.result.contents[0]._meta.ui.prefersBorder, false);
+    assert.deepEqual(readRes.result.contents[0]._meta.ui.csp.resourceDomains, fontOrigins);
 
     const toolsRes = await handleRpc({ jsonrpc: '2.0', id: 3, method: 'tools/list' }, { defaultCwd: repoDir, env });
     const dashTool = toolsRes.result.tools.find((t) => t.name === 'rulebook_open_dashboard');

@@ -9,7 +9,18 @@
     "noImplicitOverride": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "paths": {
+      "@modelcontextprotocol/ext-apps": [
+        "./node_modules/@modelcontextprotocol/ext-apps/dist/src/app.d.ts",
+        "../node_modules/@modelcontextprotocol/ext-apps/dist/src/app.d.ts",
+        "../site/node_modules/@modelcontextprotocol/ext-apps/dist/src/app.d.ts",
+        "../../harness-spi/node_modules/@modelcontextprotocol/ext-apps/dist/src/app.d.ts",
+        "../../worktrees/node_modules/@modelcontextprotocol/ext-apps/dist/src/app.d.ts",
+        "../../../../GitHub/ryanhelms/harness-spi/node_modules/@modelcontextprotocol/ext-apps/dist/src/app.d.ts",
+        "../../../../GitHub/ryanhelms/worktrees/node_modules/@modelcontextprotocol/ext-apps/dist/src/app.d.ts"
+      ]
+    }
   },
   "include": ["./*.ts"]
 }

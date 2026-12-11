@@ -1,7 +1,61 @@
-// Explicit strict TypeScript contracts for the Rulebook Network Dashboard (SEP-1865 MCP App + Browser UI).
+// Explicit strict TypeScript contracts for the Rulebook Network Studio (SEP-1865 MCP App + browser UI),
+// drawn with the Helms design system.
 
 export type DashboardTabId = "network" | "hubs" | "rules" | "workspaces";
 export type GraphDetailLevel = "macro" | "full";
+export type ThemeId = "dark" | "light";
+
+/** Helms StatusLight states. `idle` renders with no `data-state`. Only `live` turns into a diamond. */
+export type StatusLightState = "idle" | "ok" | "warn" | "fail" | "busy" | "live";
+
+/** The word printed beside the network light. */
+export type NetworkLinkWord = "live" | "busy" | "error";
+
+/** One of the four views. `number` and `label` print as a code comment: `01 // topology`. */
+export interface DashboardViewDescriptor {
+  readonly id: DashboardTabId;
+  readonly number: string;
+  readonly label: string;
+}
+
+export const DASHBOARD_VIEWS: readonly DashboardViewDescriptor[] = [
+  { id: "network", number: "01", label: "topology" },
+  { id: "hubs", number: "02", label: "hubs" },
+  { id: "rules", number: "03", label: "rules & policies" },
+  { id: "workspaces", number: "04", label: "workspaces" },
+];
+
+export function isDashboardTabId(value: string): value is DashboardTabId {
+  return DASHBOARD_VIEWS.some((v) => v.id === value);
+}
+
+export function isGraphDetailLevel(value: string): value is GraphDetailLevel {
+  return value === "macro" || value === "full";
+}
+
+/** Every `data-action` the shell understands. Atoms take this type, so markup and handlers cannot drift. */
+export type UiActionId =
+  | "set-tab"
+  | "set-graph-detail"
+  | "toggle-locked"
+  | "select-node"
+  | "close-inspector"
+  | "toggle-hub-expand"
+  | "zoom-in"
+  | "zoom-out"
+  | "zoom-reset"
+  | "refresh"
+  | "sync-all"
+  | "optimize-safe"
+  | "open-file"
+  | "open-url"
+  | "attach-context"
+  | "copy"
+  | "toggle-theme"
+  | "skip-to-main";
+
+/** The select filters in the control bar, keyed by their `data-filter` value. */
+export type FilterKey = "org" | "hub" | "mode";
 export type NodeKind = "hub" | "pack" | "rule" | "policy" | "scope" | "harness";
 export type EdgeKind =
   | "hub-extends"
@@ -203,6 +257,46 @@ export interface DashboardSnapshot {
   };
 }
 
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Runtime check at the wire boundary: a tool result or an HTTP body becomes a snapshot only if it has its shape. */
+export function isDashboardSnapshot(value: unknown): value is DashboardSnapshot {
+  if (!isRecord(value)) return false;
+  const { metrics, optimization, graph } = value;
+  if (!isRecord(metrics) || !isRecord(optimization) || !isRecord(graph)) return false;
+  const metricKeys = ["hubCount", "packCount", "ruleCount", "lockedRuleCount", "policyCount", "workspaceCount", "harnessCount", "overallScore"];
+  return (
+    metricKeys.every((k) => typeof metrics[k] === "number") &&
+    typeof metrics["grade"] === "string" &&
+    typeof optimization["quickWinCount"] === "number" &&
+    Array.isArray(value["hubs"]) &&
+    Array.isArray(value["rules"]) &&
+    Array.isArray(value["policies"]) &&
+    Array.isArray(value["workspaces"]) &&
+    Array.isArray(graph["nodes"]) &&
+    Array.isArray(graph["edges"])
+  );
+}
+
+/** The body of `POST /api/action` in standalone browser mode. */
+export interface StandaloneActionResult {
+  readonly ok: boolean;
+  readonly message: string | null;
+  readonly snapshot: DashboardSnapshot | null;
+}
+
+export function parseStandaloneActionResult(value: unknown): StandaloneActionResult {
+  if (!isRecord(value)) return { ok: false, message: null, snapshot: null };
+  const snapshot = value["snapshot"];
+  return {
+    ok: value["ok"] !== false,
+    message: typeof value["message"] === "string" ? value["message"] : null,
+    snapshot: isDashboardSnapshot(snapshot) ? snapshot : null,
+  };
+}
+
 export interface HostSurfaceCapabilities {
   readonly isMcpApp: boolean;
   readonly canCallTools: boolean;
@@ -212,9 +306,23 @@ export interface HostSurfaceCapabilities {
   readonly canOpenSidePaneFile: boolean;
 }
 
+/** A self-dismissing confirmation. `leaving` is true while it fades out. */
+export interface ToastView {
+  readonly id: number;
+  readonly message: string;
+  readonly leaving: boolean;
+}
+
+/** Where the theme wipe starts: the centre of the theme button, in viewport pixels. */
+export interface ThemeWipeOrigin {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface DashboardUiState {
   readonly loading: boolean;
   readonly busyAction: string | null;
+  readonly theme: ThemeId;
   readonly tab: DashboardTabId;
   readonly graphDetail: GraphDetailLevel;
   readonly searchQuery: string;
@@ -228,7 +336,9 @@ export interface DashboardUiState {
   readonly zoom: number;
   readonly panX: number;
   readonly panY: number;
-  readonly notice: string | null;
+  readonly toasts: readonly ToastView[];
+  /** The latest real user or system event, printed after `last:` in the status bar. */
+  readonly lastEvent: string | null;
   readonly error: string | null;
   readonly snapshot: DashboardSnapshot | null;
 }
@@ -246,6 +356,8 @@ export interface DashboardActions {
   readonly toggleHubExpand: (hubName: string) => void;
   readonly setZoomPan: (zoom: number, panX: number, panY: number) => void;
   readonly resetViewport: () => void;
+  readonly toggleTheme: (origin: ThemeWipeOrigin | null) => void;
+  readonly reportEvent: (text: string) => void;
   readonly refresh: () => void;
   readonly syncAll: () => void;
   readonly runSafeOptimize: () => void;

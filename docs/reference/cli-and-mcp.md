@@ -6,7 +6,7 @@ status: stable
 tags: [reference, cli, mcp, tools, resources, dashboard, mcp-apps, env, spi, policies, optimize]
 generated:
   by: rulebook/0.7.0
-  at: "2026-12-11T21:15:00Z"
+  at: "2026-12-11T22:25:00Z"
 stale_after: "2027-06-11T00:00:00Z"
 ---
 
@@ -29,7 +29,7 @@ All `rules_*` and `hub_subscribe` / `hub_sync` tools accept `scope: "project" | 
 
 Served via `resources/list` and `resources/read`:
 
-- **SEP-1865 MCP App UI (1):** `ui://rulebook/dashboard.html` (`mimeType: text/html;profile=mcp-app`) — Interactive Rulebook Network Dashboard (`assets/dashboard.html`)
+- **SEP-1865 MCP App UI (1):** `ui://rulebook/dashboard.html` (`mimeType: text/html;profile=mcp-app`) — Interactive Rulebook Network Dashboard (`assets/dashboard.html`), drawn in the Helms design system. Both `resources/list` and `resources/read` return `_meta.ui` with `prefersBorder: false` and `csp.resourceDomains: ["https://fonts.googleapis.com", "https://fonts.gstatic.com"]`, so the host iframe may load Geist, Geist Mono and Space Grotesk. If the host blocks those origins, the studio falls back to system fonts.
 - **Cross-provider (1):** `rulebook://docs/index`
 - **Claude Code (5):** `rulebook://docs/claude/{rules-discovery,modular-rules,imports-and-symlinks,budgets-and-auditing,plugins}`
 - **OpenAI Codex (5):** `rulebook://docs/codex/{agents-md,modular-and-skills,execpolicy-rules,budgets-and-limits,plugins}`
@@ -80,8 +80,10 @@ Served via `resources/list` and `resources/read`:
 | `optimize_policies` | `optimize policies [--global] [--repo <r>...] [--directory <d>...]` | Detect duplicate/contradictory/shadowed `prefix_rule` patterns across global & project `policies/*.json` and imperative CLI prohibitions in Markdown rules ready to graduate into deterministic `policy-guard@1` enforcement |
 | `optimize_apply` | `optimize apply [--safe-only \| --action <id>...] [--domain <d>...] [--dry-run]` | Snapshot touched files via `createBackupSnapshot`, execute selected deterministic actions (or all low-risk Quick Wins with `safe_only: true`), re-sync projections, verify with `rules_audit`, and return before/after scorecard deltas |
 
-## Standalone Embedded Script & Dev Scripts
+## Standalone Embedded Script, Claude Code Mod & Dev Scripts
 
+- **Claude Code Mod (`hooks/register.tsx`):** Slash commands `/rulebook`, `/rb-sync`, `/rb-optimize [--apply]`, and `/rb-dashboard`, interactive four-view terminal/desktop `Pane` (`01 // topology`, `02 // hubs`, `03 // rules`, `04 // scopes`; summary strip `hubs: N · packs: N · rules: N · policies: N · hygiene: N/100`; buttons `Sync projections`, `Refresh`, `Open topology in browser`, and `Apply N quick wins` when any are ready), `AbovePrompt` quick-win band, and sandbox-safe `Bash` policy guard (`npm run test:claude`).
+- **Specialist Subagent (`rulebook-curator`):** Shipped for both Antigravity (`agents/rulebook-curator.md`) and Claude Code (`claude-agents/rulebook-curator.md`).
 - **Embedded CI sync:** `node .rules/sync.mjs [--check] [--force]` (written by `init --embed-sync`; zero dependencies, Node 18+).
 - **Zero-install local dev:** `npm run dev:check`, `npm run dev:claude`, `npm run dev:codex`, `npm run dev:antigravity` (implemented in `tools/dev.mjs`). See [Local Development & Zero-Install Testing](../workflows/local-development.md).
 

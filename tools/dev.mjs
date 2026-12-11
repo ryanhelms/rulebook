@@ -38,6 +38,7 @@ function commandExists(cmd) {
 function loadPluginMeta(repoRoot = REPO_ROOT) {
   const claude = readJson(path.join(repoRoot, '.claude-plugin', 'plugin.json'));
   const codex = readJson(path.join(repoRoot, '.codex-plugin', 'plugin.json'));
+  const cursor = readJson(path.join(repoRoot, '.cursor-plugin', 'plugin.json'));
   const antigravity = readJson(path.join(repoRoot, '.antigravity-plugin', 'plugin.json'));
   const pkg = readJson(path.join(repoRoot, 'package.json'));
   const sitePkg = readJson(path.join(repoRoot, 'site', 'package.json'));
@@ -56,6 +57,7 @@ function loadPluginMeta(repoRoot = REPO_ROOT) {
       'package.json': pkg,
       '.claude-plugin/plugin.json': claude,
       '.codex-plugin/plugin.json': codex,
+      '.cursor-plugin/plugin.json': cursor,
       '.antigravity-plugin/plugin.json': antigravity,
       'site/package.json': sitePkg,
       'site/plugin.site.json': siteMeta,
@@ -478,6 +480,19 @@ export async function runCheck(repoRoot = REPO_ROOT, { skipTest = false, env = p
         exitCode: res.status,
         error: res.status === 0 ? null : (res.stderr || res.stdout).trim(),
       });
+      if (fs.existsSync(path.join(repoRoot, 'hooks', 'register.tsx'))) {
+        const modTestRes = spawnSync('claude', ['plugin', 'test', repoRoot], {
+          cwd: repoRoot,
+          env,
+          encoding: 'utf8',
+        });
+        checks.push({
+          name: 'claude-mod-test',
+          ok: modTestRes.status === 0,
+          exitCode: modTestRes.status,
+          error: modTestRes.status === 0 ? null : (modTestRes.stderr || modTestRes.stdout).trim(),
+        });
+      }
     } finally {
       if (stageRoot) fs.rmSync(stageRoot, { recursive: true, force: true });
     }

@@ -71,6 +71,11 @@
       "summary": "Preview and import AGENTS.md, CLAUDE.md, GEMINI.md, .claude/rules/, .agents/rules/, and Cursor rules."
     },
     {
+      "kind": "agent",
+      "name": "rulebook-curator",
+      "summary": "Specialist subagent (Antigravity agents/ + Claude Code claude-agents/) auditing, optimizing, and synchronizing Rulebook rules, hubs, and policies."
+    },
+    {
       "kind": "mcp",
       "name": "rulebook",
       "summary": "Zero-dependency stdio MCP server exposing 34 tools (rulebook_open_dashboard, docs_*, rules_*, hub_*, optimize*, policy_manage, rules_bootstrap/adopt/absorb/restore), SEP-1865 Network Dashboard UI, and 16 bundled provider reference resources."
@@ -94,7 +99,7 @@
     {
       "version": "0.7.0",
       "date": "2026-12-11",
-      "summary": "Added the interactive Rulebook Network Dashboard (rulebook_open_dashboard SEP-1865 MCP App ui://rulebook/dashboard.html + standalone browser graph via rulebook dashboard & rulebook-dashboard skill), the Rulebook Optimization & Hygiene Suite (optimize, optimize_rules, optimize_rule_storage, optimize_hubs, optimize_policies, optimize_apply), cloneless multi-provider hub streaming transports (GitHub, Gist, GitLab, SSH, Google Drive, S3, Cloudflare R2, HTTPS), single-user personal & team hub executable policy distribution, automatic machine registry, and delta-fingerprinted lifecycle nudges (34 MCP tools)."
+      "summary": "Unified single-plugin Antigravity SEP-1865 Studio + Claude Code Mod (hooks/register.tsx /rulebook, /rb-sync, /rb-optimize, /rb-dashboard, interactive terminal/desktop Pane, AbovePrompt Quick Win band, and sandbox-safe Bash policy guard) + Codex + Cursor + rulebook-curator specialist agent, alongside the Rulebook Network Dashboard, 6-tool Optimization & Hygiene Suite, cloneless multi-provider hub streaming (GitHub, Gist, GitLab, SSH, Google Drive, S3, Cloudflare R2, HTTPS), personal & team hub executable policies, and machine registry (34 MCP tools)."
     },
     {
       "version": "0.6.0",
