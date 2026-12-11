@@ -178,12 +178,20 @@ function main() {
     docsSyncOk: process.env.DOCS_SYNC_OK === '1',
   });
 
-  // 1. Rulebook projection drift check
+  // 1. Rulebook projection drift check + non-blocking staged optimization advisory
   if (result.needsRulebookCheck) {
     const syncScript = path.join(repoRoot, '.rules', 'sync.mjs');
     if (fs.existsSync(syncScript)) {
       console.log('[pre-commit] Checking canonical rulebook projections (.rules/sync.mjs --check)...');
       execFileSync(process.execPath, [syncScript, '--check'], { cwd: repoRoot, stdio: 'inherit' });
+    }
+    const rulebookCli = path.join(repoRoot, 'scripts', 'rulebook.mjs');
+    if (fs.existsSync(rulebookCli) && process.env.RULEBOOK_NO_OPTIMIZE_HINTS !== '1') {
+      try {
+        execFileSync(process.execPath, [rulebookCli, 'optimize', '--staged'], { cwd: repoRoot, stdio: 'inherit' });
+      } catch {
+        // Staged optimization advisories are non-blocking
+      }
     }
   }
 

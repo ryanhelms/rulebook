@@ -10,8 +10,8 @@ okf_version: "0.2"
 
 ## Workflows
 
-- [Workflows](workflows/index.md) — Centralized hubs and packs, projection budgets and CI drift checks, global scope and brownfield migration, and zero-install local development
+- [Workflows](workflows/index.md) — Centralized hubs and packs, optimization wizard and machine registry hygiene, projection budgets and CI drift checks, global scope and brownfield migration, and zero-install local development
 
 ## Reference
 
-- [Reference](reference/index.md) — Canonical frontmatter and config v3 schemas, CLI subcommands, 22 stdio MCP tools, and 16 bundled provider reference resources
+- [Reference](reference/index.md) — Canonical frontmatter and config v3 schemas, CLI subcommands, 33 stdio MCP tools, and 16 bundled provider reference resources

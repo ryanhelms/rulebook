@@ -69,6 +69,7 @@ Clone this repository (or copy `plugins/rulebook` from `ryanhelms/marketplace`) 
 - **`rulebook-manage`** — Create, update, override hub rules, re-scope, or delete canonical rules grounded in provider docs and auto-sync projections.
 - **`rulebook-sync`** — Compile projections (project or global), check drift (`--check`), pull hub updates, prune stale files, and inspect budgets.
 - **`rulebook-audit`** — Static lint/budget/hub-freshness/hazard audit + semantic contradiction/bloat review.
+- **`rulebook-optimize`** — Interactive wizard & automated optimizer across rules, storage, machine-tracked hubs, and executable policies (with backup-first Quick Wins and semantic polish).
 - **`rulebook-migrate`** — Preview and import existing `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/rules/`, `.agents/rules/`, and `.cursor/rules/` into `.rules/` (leaving `.codex/rules/*.rules` untouched).
 - **`rulebook-hub`** — Initialize a centralized rulebook hub in a user-selected repo, register/browse hubs & packs, store/promote rules (with auto-commit), subscribe projects or global scope, and pull updates.
 
@@ -77,11 +78,12 @@ Clone this repository (or copy `plugins/rulebook` from `ryanhelms/marketplace`) 
 Zero external dependencies, launched over stdio (`node scripts/rulebook.mjs mcp`):
 
 - **Resources (`16`)**: `rulebook://docs/index` and `rulebook://docs/{claude,codex,antigravity}/<topic>` backed by `references/`.
-- **27 MCP Tools**:
+- **33 MCP Tools**:
   - **Reference tools**: `docs_list`, `docs_read`, `docs_search`, `docs_matrix`.
   - **Rule, provenance, bootstrap & migration tools** (project + global scopes): `rules_status`, `rules_init`, `rules_list`, `rules_read`, `rules_upsert`, `rules_remove`, `rules_sync`, `rules_audit`, `rules_explain`, `rules_migrate`, `rules_migrate_config`, `rules_bootstrap`, `rules_adopt`, `rules_absorb`, `rules_restore`.
-  - **Policy tools**: `policies_list`, `policies_upsert`, `policies_remove`, `policies_evaluate`.
+  - **Policy tools**: `policy_manage`.
   - **Multi-hub & inheritance tools**: `hub_init`, `hub_extend`, `hub_register`, `hub_browse`, `hub_store`, `hub_subscribe`, `hub_sync`.
+  - **Optimization & wizard tools**: `optimize`, `optimize_rules`, `optimize_rule_storage`, `optimize_hubs`, `optimize_policies`, `optimize_apply`.
 
 ## CLI Usage
 
@@ -100,6 +102,9 @@ node scripts/rulebook.mjs explain
 node scripts/rulebook.mjs config migrate --apply
 node scripts/rulebook.mjs sync --check
 node scripts/rulebook.mjs audit
+node scripts/rulebook.mjs optimize
+node scripts/rulebook.mjs optimize --directory ~/GitHub/my-org
+node scripts/rulebook.mjs optimize apply --safe-only
 ```
 
 ## Development & Zero-Install Local Testing

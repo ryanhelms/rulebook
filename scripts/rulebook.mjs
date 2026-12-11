@@ -43,6 +43,8 @@ import {
   restoreBackupSnapshot,
 } from '../lib/adopt.mjs';
 import { bootstrapRulebook } from '../lib/bootstrap.mjs';
+import { evaluateLifecycleNudge } from '../lib/nudges.mjs';
+import { ALL_OPTIMIZATION_DOMAINS, applyOptimizations, optimizeAll } from '../lib/optimizer.mjs';
 import { explainHarnessDiscovery } from '../lib/spi-port.mjs';
 import {
   evaluateCommandAgainstPolicies,
@@ -72,10 +74,21 @@ import { serveMcp } from '../lib/mcp.mjs';
 
 const LIB_DIR = fileURLToPath(new URL('../lib', import.meta.url));
 
-function parseFlags(argv) {
+function parseFlags(argv, { extraMulti = [] } = {}) {
   const positionals = [];
   const flags = {};
-  const multi = new Set(['path', 'harness', 'pack', 'include', 'exclude', 'extends', 'pack-extends', 'required-pack', 'file']);
+  const multi = new Set([
+    'path',
+    'harness',
+    'pack',
+    'include',
+    'exclude',
+    'extends',
+    'pack-extends',
+    'required-pack',
+    'file',
+    ...extraMulti,
+  ]);
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === '--') {
@@ -142,6 +155,7 @@ function usage() {
       '  rulebook sync [--global | --repo <dir>] [--check] [--force]',
       '  rulebook check [--global | --repo <dir>]',
       '  rulebook audit [--global | --repo <dir>]',
+      '  rulebook optimize [rules|storage|hubs|policies|apply] [--global] [--repo <path-or-name>...] [--directory <dir>...] [--hub <name>...] [--staged] [--check] [--safe-only] [--action <id>...] [--dry-run]',
       '  rulebook list [--global | --repo <dir>]',
       '  rulebook read <name> [--global | --repo <dir>]',
       '  rulebook upsert <name> --mode <always|glob|on-demand|manual> [--global | --repo <dir>] [--description <text>] [--path <glob>...] [--overrides <hub/path>] [--locked] [--harness <name>...] [--priority <n>] [--body <text> | --body-stdin]',
@@ -407,6 +421,102 @@ async function main() {
 
   if (cmd === 'hub') {
     await handleHubCli(rest);
+    return;
+  }
+
+  if (cmd === 'optimize') {
+    const { positionals: optPos, flags: optFlags } = parseFlags(rest, {
+      extraMulti: ['repo', 'directory', 'dir', 'hub', 'action', 'domain'],
+    });
+    const sub = optPos[0] || 'all';
+    if (sub === 'help' || sub === '--help' || optFlags.help) {
+      usage();
+      return;
+    }
+
+    const repos = (optFlags.repo || []).filter((r) => typeof r === 'string');
+    const directories = [...(optFlags.directory || []), ...(optFlags.dir || [])].filter(
+      (d) => typeof d === 'string',
+    );
+    const hubNames = splitCsv(optFlags.hub) ?? [];
+    const scope = optFlags.global
+      ? 'global'
+      : optFlags.scope && ['auto', 'both', 'project', 'global'].includes(optFlags.scope)
+        ? optFlags.scope
+        : 'auto';
+    const keepBackups = optFlags['keep-backups']
+      ? Number.parseInt(String(optFlags['keep-backups']), 10)
+      : 5;
+    const maxBackupAgeDays = optFlags['max-age-days']
+      ? Number.parseInt(String(optFlags['max-age-days']), 10)
+      : 30;
+
+    if (optFlags.staged) {
+      const targetRepo = repos[0] ? resolveRepoRoot(repos[0]) : resolveRepoRoot(process.cwd());
+      const nudge = evaluateLifecycleNudge({
+        point: 'pre-commit-staged',
+        repoRoot: targetRepo,
+        forceEmit: true,
+      });
+      if (nudge.shouldNudge && nudge.text) {
+        process.stderr.write(`${nudge.text}\n`);
+      }
+      if (optFlags.json) printJson(nudge, true);
+      return;
+    }
+
+    if (sub === 'apply' || optFlags.apply || optFlags['safe-only'] || (optFlags.action && optFlags.action.length > 0)) {
+      const domainArg =
+        sub !== 'apply' && sub !== 'all'
+          ? [sub === 'rule_storage' ? 'storage' : sub]
+          : splitCsv(optFlags.domain) ?? ALL_OPTIMIZATION_DOMAINS;
+      const res = applyOptimizations({
+        actionIds: splitCsv(optFlags.action) ?? [],
+        safeOnly: Boolean(optFlags['safe-only'] || (optFlags.apply && (!optFlags.action || optFlags.action.length === 0))),
+        domains: domainArg,
+        cwd: process.cwd(),
+        scope,
+        repos,
+        directories,
+        hubNames,
+        keepBackups,
+        maxBackupAgeDays,
+        dryRun: Boolean(optFlags['dry-run']),
+      });
+      printJson(res, res.ok);
+      return;
+    }
+
+    const domainMap = {
+      all: ALL_OPTIMIZATION_DOMAINS,
+      wizard: ALL_OPTIMIZATION_DOMAINS,
+      rules: ['rules'],
+      storage: ['storage'],
+      rule_storage: ['storage'],
+      hubs: ['hubs'],
+      policies: ['policies'],
+    };
+    const domains = domainMap[sub];
+    if (!domains) {
+      throw new Error(
+        `Unknown optimize target "${sub}" (expected rules | storage | hubs | policies | apply, or omit for full wizard report)`,
+      );
+    }
+
+    const report = optimizeAll({
+      domains,
+      cwd: process.cwd(),
+      scope,
+      repos,
+      directories,
+      hubNames,
+      keepBackups,
+      maxBackupAgeDays,
+    });
+    const checkFailed = Boolean(
+      optFlags.check && (report.summary.errors > 0 || report.summary.warnings > 0),
+    );
+    printJson(report, !checkFailed && report.ok);
     return;
   }
 

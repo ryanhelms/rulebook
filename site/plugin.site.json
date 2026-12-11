@@ -1,7 +1,7 @@
 {
   "name": "rulebook",
   "displayName": "Rulebook",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "headline": "Author agent rules & policies once, compile across 6 harnesses",
   "summary": "Zero-dependency canonical rules, executable security policies, centralized hub engine, Harness SPI IoC consumer/provider, and provider reference MCP server for Claude Code, OpenAI Codex, Google Antigravity, Cursor, GitHub Copilot, and Windsurf.",
   "marketplace": "ryanhelms/marketplace",
@@ -57,13 +57,18 @@
     },
     {
       "kind": "skill",
+      "name": "rulebook-optimize",
+      "summary": "Interactive optimization wizard across rules, storage, machine-tracked hubs, and executable policies with backup-first auto-fixes."
+    },
+    {
+      "kind": "skill",
       "name": "rulebook-migrate",
       "summary": "Preview and import AGENTS.md, CLAUDE.md, GEMINI.md, .claude/rules/, .agents/rules/, and Cursor rules."
     },
     {
       "kind": "mcp",
       "name": "rulebook",
-      "summary": "Zero-dependency stdio MCP server exposing 27 tools (docs_*, rules_*, hub_*, policy_manage, rules_bootstrap/adopt/absorb/restore) and 16 bundled provider reference resources."
+      "summary": "Zero-dependency stdio MCP server exposing 33 tools (docs_*, rules_*, hub_*, optimize*, policy_manage, rules_bootstrap/adopt/absorb/restore) and 16 bundled provider reference resources."
     }
   ],
   "quickstart": [
@@ -81,6 +86,11 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.7.0",
+      "date": "2026-12-11",
+      "summary": "Added the Rulebook Optimization & Hygiene Suite (optimize, optimize_rules, optimize_rule_storage, optimize_hubs, optimize_policies, optimize_apply, and rulebook-optimize wizard skill), automatic non-project machine registry (~/.config/rulebook/registry.json) with intelligent cwd / 1..N --repo / recursive --directory target resolution, backup-first Quick Win execution, prose-to-policy graduation, and delta-fingerprinted dirty/staged/edit lifecycle nudges across hooks, MCP tools, and pre-commit (33 MCP tools)."
+    },
     {
       "version": "0.6.0",
       "date": "2026-12-11",

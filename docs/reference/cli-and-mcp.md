@@ -1,13 +1,13 @@
 ---
 type: Reference
 title: CLI & MCP Reference
-description: Complete catalog of Rulebook's 27 zero-dependency stdio MCP tools, 16 bundled provider reference resources, CLI commands, and environment variables.
+description: Complete catalog of Rulebook's 33 zero-dependency stdio MCP tools, 16 bundled provider reference resources, CLI commands, and environment variables.
 status: stable
-tags: [reference, cli, mcp, tools, resources, env, spi, policies]
+tags: [reference, cli, mcp, tools, resources, env, spi, policies, optimize]
 generated:
-  by: rulebook/0.4.0
-  at: "2026-12-11T10:48:00Z"
-stale_after: "2027-06-10T00:00:00Z"
+  by: rulebook/0.7.0
+  at: "2026-12-11T18:40:00Z"
+stale_after: "2027-06-11T00:00:00Z"
 ---
 
 # CLI & MCP Reference
@@ -67,6 +67,17 @@ Served via `resources/list` and `resources/read` (`mimeType: text/markdown`) fro
 | `hub_subscribe` | `hub subscribe [--global \| --repo <dir>] [--hub <n>] [--hub-path <dir>] [--remote <url>] [--packs a,b] [--include <r>...] [--exclude <r>...] [--ref <ref>] [--replace] [--before <h> \| --after <h> \| --position <n>] [--no-pull] [--force] [--fetch]` / `hub unsubscribe <name>` / `hub reorder <h1,h2,...>` | MCP `action: "subscribe" \| "unsubscribe" \| "reorder"` to manage 1-to-many ordered hub subscriptions in `.rules/config.json` v3 (or global `global.hubs[]`), materialize rules into `hub/<origin-hub>/`, write `hub-lock.json` v2, and sync projections |
 | `hub_sync` | `hub sync\|check [--global \| --repo <dir>] [--check] [--fetch] [--force]` | Resolve the full multi-hub + inheritance DAG, enforce policy locks & SHA-256 tamper protection, materialize rules into `hub/<origin-hub>/`, refresh `hub-lock.json` v2, and re-compile projections (or check freshness read-only with `check: true`) |
 
+## Optimization, Hygiene & Harness Wizard Tools (6)
+
+| MCP Tool | CLI Command | Key Arguments & Behavior |
+| :--- | :--- | :--- |
+| `optimize` | `optimize [--global] [--repo <r>...] [--directory <d>...] [--hub <h>...] [--staged] [--check]` | Unified wizard analyzer across `rules`, `storage`, `hubs`, and `policies`; automatically consults `~/.config/rulebook/registry.json`, defaults to `cwd`, supports 1..N `repos` (paths or logical names) and recursive `directories`, and returns a 0–100 scorecard, token/byte savings, Quick Wins, structural choices, and semantic review packets |
+| `optimize_rules` | `optimize rules [--global] [--repo <r>...] [--directory <d>...]` | Detect cross-scope (`global` ↔ `project`) & intra-scope exact duplicates, shared `# Heading` section double-loading, near-duplicates, no-op hub overrides, dead/over-broad globs, oversized `always` rules, weak `on-demand` descriptions, and BOM/CRLF drift |
+| `optimize_rule_storage` | `optimize storage [--global] [--repo <r>...] [--directory <d>...] [--keep-backups <n>] [--max-age-days <d>]` | Prune old backup snapshots, orphaned remote git hub clones (`cache/`), untracked `rules/hub/` files, stale `.manifest.json` entries, outdated embedded `.rules/sync.mjs`, incomplete `.rules/.gitignore`, legacy v1/v2 configs, unmanaged native files, and `config.harnesses` vs `harness-discovery@1` drift |
+| `optimize_hubs` | `optimize hubs [--global] [--repo <r>...] [--directory <d>...] [--hub <h>...]` | Detect pack names placed in `include[]` instead of `packs[]`, broken pack/rule refs, redundant includes, cross-hub rule duplication without `extends` inheritance, orphan hub rules, pack hygiene issues, upstream updates, and multi-repo local rule → hub promotion candidates |
+| `optimize_policies` | `optimize policies [--global] [--repo <r>...] [--directory <d>...]` | Detect duplicate/contradictory/shadowed `prefix_rule` patterns across global & project `policies/*.json` and imperative CLI prohibitions in Markdown rules ready to graduate into deterministic `policy-guard@1` enforcement |
+| `optimize_apply` | `optimize apply [--safe-only \| --action <id>...] [--domain <d>...] [--dry-run]` | Snapshot touched files via `createBackupSnapshot`, execute selected deterministic actions (or all low-risk Quick Wins with `safe_only: true`), re-sync projections, verify with `rules_audit`, and return before/after scorecard deltas |
+
 ## Standalone Embedded Script & Dev Scripts
 
 - **Embedded CI sync:** `node .rules/sync.mjs [--check] [--force]` (written by `init --embed-sync`; zero dependencies, Node 18+).
@@ -82,6 +93,7 @@ Served via `resources/list` and `resources/read` (`mimeType: text/markdown`) fro
 | `CLAUDE_CONFIG_DIR` | Override Claude Code global directory (default `~/.claude`) |
 | `CODEX_HOME` | Override OpenAI Codex global directory (default `~/.codex`) |
 | `GEMINI_CONFIG_DIR` | Override Google Antigravity global directory (default `~/.gemini/config`) |
+| `RULEBOOK_NO_OPTIMIZE_HINTS` | Set to `1` to suppress lifecycle optimization nudges in hooks, MCP responses, and pre-commit |
 
 ## Related Documentation
 
@@ -89,6 +101,7 @@ Served via `resources/list` and `resources/read` (`mimeType: text/markdown`) fro
 - [Quickstart](../getting-started/quickstart.md) — Step-by-step installation and usage examples
 - [Canonical Schema & Frontmatter](canonical-schema.md) — Complete frontmatter and JSON config schemas
 - [Centralized Hubs & Packs](../workflows/hub-and-packs.md) — Hub workflows, pack inheritance, and overrides
+- [Optimization, Machine Registry & Lifecycle Nudges](../workflows/optimization-and-hygiene.md) — Multi-target optimization wizard, safe auto-fixes, and dirty/staged rule nudges
 - [Projections, Budgets & CI](../workflows/projections-and-ci.md) — Budget limits and static audit hazard codes
 - [Global Scope & Brownfield Migration](../workflows/global-and-migration.md) — Global projections and legacy import mapping
 - [Local Development & Zero-Install Testing](../workflows/local-development.md) — Live dev harness and pre-commit checks

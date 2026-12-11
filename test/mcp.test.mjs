@@ -116,6 +116,12 @@ test('MCP stdio server serves initialize, resources, docs_* tools, and full rule
         method: 'tools/call',
         params: { name: 'rules_restore', arguments: { repo_path: repo } },
       },
+      {
+        jsonrpc: '2.0',
+        id: 13,
+        method: 'tools/call',
+        params: { name: 'optimize', arguments: { repo_path: repo } },
+      },
     ];
 
     const { code, responses, stderr } = await runMcpSession(process.execPath, [CLI, 'mcp'], env, repo, requests);
@@ -125,9 +131,21 @@ test('MCP stdio server serves initialize, resources, docs_* tools, and full rule
     assert.equal(byId.get(1).result.serverInfo.name, 'rulebook');
     assert.equal(byId.get(2).result.resources.length, 16);
     assert.match(byId.get(3).result.contents[0].text, /trigger: glob/);
-    assert.equal(byId.get(4).result.tools.length, 27);
+    assert.equal(byId.get(4).result.tools.length, 33);
     const toolNames = new Set(byId.get(4).result.tools.map((t) => t.name));
-    for (const expected of ['rules_bootstrap', 'rules_adopt', 'rules_absorb', 'rules_restore', 'policy_manage']) {
+    for (const expected of [
+      'rules_bootstrap',
+      'rules_adopt',
+      'rules_absorb',
+      'rules_restore',
+      'policy_manage',
+      'optimize',
+      'optimize_rules',
+      'optimize_rule_storage',
+      'optimize_hubs',
+      'optimize_policies',
+      'optimize_apply',
+    ]) {
       assert.ok(toolNames.has(expected), `missing MCP tool: ${expected}`);
     }
 
@@ -161,6 +179,11 @@ test('MCP stdio server serves initialize, resources, docs_* tools, and full rule
     const restoreList = JSON.parse(byId.get(12).result.content[0].text);
     assert.equal(restoreList.ok, true);
     assert.ok(Array.isArray(restoreList.backups));
+
+    const optReport = JSON.parse(byId.get(13).result.content[0].text);
+    assert.equal(optReport.ok, true);
+    assert.equal(typeof optReport.scorecard.overallScore, 'number');
+    assert.deepEqual(optReport.domains, ['rules', 'storage', 'hubs', 'policies']);
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
