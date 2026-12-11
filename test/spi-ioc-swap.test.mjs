@@ -172,6 +172,19 @@ test('Rulebook policy-guard@1 SPI exec provider evaluates commands, networks, an
     assert.equal(netDeny.ok, true);
     assert.equal(netDeny.result.decision, 'deny');
 
+    const fwAllow = call('evaluate-file-write', { path: path.join(tmp, 'README.md'), harness: 'claude' });
+    assert.equal(fwAllow.ok, true);
+    assert.equal(fwAllow.result.decision, 'allow');
+
+    const fwDeny = call('evaluate-file-write', { path: path.join(tmp, '.ssh', 'id_ed25519'), harness: 'claude' });
+    assert.equal(fwDeny.ok, true);
+    assert.equal(fwDeny.result.decision, 'deny');
+
+    fs.mkdirSync(path.join(tmp, '.rules'), { recursive: true });
+    const fwAsk = call('evaluate-file-write', { path: path.join(tmp, 'AGENTS.md'), cwd: tmp, harness: 'claude' });
+    assert.equal(fwAsk.ok, true);
+    assert.equal(fwAsk.result.decision, 'ask');
+
     const unk = call('__unknown__');
     assert.equal(unk.ok, false);
     assert.equal(unk.error.code, 'UNSUPPORTED_OP');
