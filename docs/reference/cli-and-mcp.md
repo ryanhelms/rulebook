@@ -1,13 +1,13 @@
 ---
 type: Reference
 title: CLI & MCP Reference
-description: Complete catalog of Rulebook's 27 zero-dependency stdio MCP tools, 16 bundled provider reference resources, CLI commands, and environment variables.
+description: Complete catalog of Rulebook's 34 zero-dependency stdio MCP tools, 17 MCP resources (including the SEP-1865 Network Dashboard UI), CLI commands, and environment variables.
 status: stable
-tags: [reference, cli, mcp, tools, resources, env, spi, policies]
+tags: [reference, cli, mcp, tools, resources, dashboard, mcp-apps, env, spi, policies, optimize]
 generated:
-  by: rulebook/0.4.0
-  at: "2026-12-11T10:48:00Z"
-stale_after: "2027-06-10T00:00:00Z"
+  by: rulebook/0.7.0
+  at: "2026-12-11T22:25:00Z"
+stale_after: "2027-06-11T00:00:00Z"
 ---
 
 # CLI & MCP Reference
@@ -25,10 +25,11 @@ All `rules_*` and `hub_subscribe` / `hub_sync` tools accept `scope: "project" | 
 | `docs_search` | `docs search <query> [--provider <p>] [--limit <n>]` | Keyword/tag search across all 16 bundled docs (`limit` default `6`, max `20`) |
 | `docs_matrix` | `docs matrix [<topic>]` | Return targeted cross-provider authoring guidance for `always`, `glob`, `on-demand`, `manual`, `monorepo`, `symlinks`, `budgets`, `execpolicy`, `plugins`, `global`, `hub`, or `all` (default) |
 
-## Bundled MCP Resources (16)
+## Bundled MCP Resources (17)
 
-Served via `resources/list` and `resources/read` (`mimeType: text/markdown`) from `references/`:
+Served via `resources/list` and `resources/read`:
 
+- **SEP-1865 MCP App UI (1):** `ui://rulebook/dashboard.html` (`mimeType: text/html;profile=mcp-app`) — Interactive Rulebook Network Dashboard (`assets/dashboard.html`), drawn in the Helms design system. Both `resources/list` and `resources/read` return `_meta.ui` with `prefersBorder: false` and `csp.resourceDomains: ["https://fonts.googleapis.com", "https://fonts.gstatic.com"]`, so the host iframe may load Geist, Geist Mono and Space Grotesk. If the host blocks those origins, the studio falls back to system fonts.
 - **Cross-provider (1):** `rulebook://docs/index`
 - **Claude Code (5):** `rulebook://docs/claude/{rules-discovery,modular-rules,imports-and-symlinks,budgets-and-auditing,plugins}`
 - **OpenAI Codex (5):** `rulebook://docs/codex/{agents-md,modular-and-skills,execpolicy-rules,budgets-and-limits,plugins}`
@@ -38,7 +39,7 @@ Served via `resources/list` and `resources/read` (`mimeType: text/markdown`) fro
 
 | MCP Tool | CLI Command | Key Arguments & Behavior |
 | :--- | :--- | :--- |
-| `rules_bootstrap` | `bootstrap [--global \| --repo <dir>] [--auto] [--dry-run]` | Idempotently initialize/absorb global & project rules using any Harness SPI `harness-discovery@1` provider (or built-in fallback), register neutral contract subscriptions + `policy-guard@1`, and enforce `autoInit` safety guardrails |
+| `rules_bootstrap` | `bootstrap [--global \| --repo <dir>] [--personal-remote <url>] [--personal-hub <name>] [--personal-packs <a,b>] [--auto] [--dry-run]` | Idempotently initialize/absorb global & project rules using any Harness SPI `harness-discovery@1` provider (or built-in fallback), optionally onboard a dedicated personal GitHub rules/policies repo globally via `personal_remote`, and register `policy-guard@1` |
 | `rules_adopt` | `adopt [--global \| --repo <dir>] [--apply]` | Idempotently discover, backup, deduplicate, and consolidate unmanaged native harness instructions, modular rules, and `.codex/rules/*.rules` policies |
 | `rules_absorb` | `absorb [--global \| --repo <dir>] [--from-spi-event] [--dry-run]` | Auto-absorb direct native harness edits back into canonical rules/policies, notify the user, re-project all active harnesses, and refuse tampered `locked: true` hub rules |
 | `rules_restore` | `restore [<backup-id>] [--global \| --repo <dir>]` | List timestamped pre-adoption/pre-absorption backup snapshots or restore a snapshot back to its original native paths |
@@ -59,16 +60,30 @@ Served via `resources/list` and `resources/read` (`mimeType: text/markdown`) fro
 
 | MCP Tool | CLI Command | Key Arguments & Behavior |
 | :--- | :--- | :--- |
-| `hub_init` | `hub init <dir> [--name <n>] [--description <d>] [--remote <url>] [--default-branch <b>] [--extends <hub[:packs]>...] [--required-packs <a,b>] [--no-git-init] [--no-commit] [--no-register] [--set-default]` | Scaffold `rulebook-hub.json` v2 (with optional `extends` & `requiredPacks`), `rules/{global,stacks,workflows}/`, `packs/base.json`, and `README.md`, auto-commit locally by default, and register globally |
-| `hub_extend` | `hub extend [--hub <n> \| --hub-path <dir>] --parent <p> [--remote <url>] [--parent-path <rel>] [--ref <ref>] [--packs <a,b>] [--include <r>...] [--exclude <r>...] [--remove] [--required-packs <a,b>] [--no-commit]` | MCP `action: "add" \| "remove" \| "set-required-packs"` to manage hub-to-hub `extends` inheritance and `requiredPacks` in `rulebook-hub.json`, refresh hub `README.md`, and auto-commit locally |
-| `hub_register` | `hub list` / `hub register [--name <n>] [--hub-path <dir>] [--remote <url>] [--set-default]` / `hub unregister <name>` | MCP `action: "list" \| "register" \| "unregister"` to manage registered hubs in `~/.config/rulebook/config.json` |
-| `hub_browse` | `hub browse` / `hub search <query>` / `hub read <rule-path>` (each accepts `[--hub <n>] [--hub-path <dir>] [--fetch]`) | MCP `action: "catalog" \| "search" \| "read"` to inspect hub packs (including inherited parent hubs & `requiredPacks`), search rules, or read one hub rule with SHA-256 |
-| `hub_store` | `hub store [<name>] [--hub <n>] [--from-repo-rule <rel>] [--mode <m>] [--description <d>] [--path <g>...] [--overrides <parent/rel>] [--locked] [--pack <p>] [--pack-extends <p>...] [--link-local] [--no-commit] [--commit-message <m>] [--dry-run]` | Store a new rule or promote a project rule into the hub (supporting `locked: true`, child-hub `overrides`, and cross-hub `pack_extends` like `<parent>:<pack>`), update `packs/<pack>.json` and hub `README.md`, auto-commit locally (`commit: true` default; never pushes), and optionally link locally (`link_local`) |
-| `hub_subscribe` | `hub subscribe [--global \| --repo <dir>] [--hub <n>] [--hub-path <dir>] [--remote <url>] [--packs a,b] [--include <r>...] [--exclude <r>...] [--ref <ref>] [--replace] [--before <h> \| --after <h> \| --position <n>] [--no-pull] [--force] [--fetch]` / `hub unsubscribe <name>` / `hub reorder <h1,h2,...>` | MCP `action: "subscribe" \| "unsubscribe" \| "reorder"` to manage 1-to-many ordered hub subscriptions in `.rules/config.json` v3 (or global `global.hubs[]`), materialize rules into `hub/<origin-hub>/`, write `hub-lock.json` v2, and sync projections |
-| `hub_sync` | `hub sync\|check [--global \| --repo <dir>] [--check] [--fetch] [--force]` | Resolve the full multi-hub + inheritance DAG, enforce policy locks & SHA-256 tamper protection, materialize rules into `hub/<origin-hub>/`, refresh `hub-lock.json` v2, and re-compile projections (or check freshness read-only with `check: true`) |
+| `hub_init` | `hub init <dir> ...` / `hub export-personal [<dir> \| --remote <uri>] [--transport <id>]` | Scaffold `rulebook-hub.json` v2, `rules/`, `policies/`, `packs/`, and `README.md` (or export personal `~/.config/rulebook/{rules,policies}` locally or directly to a cloneless remote like `github:owner/repo` / `gist:<id>` / `ssh://...` / `gdrive:<id>` / `s3://...` / `r2://...` when `from_global: true`) |
+| `hub_extend` | `hub extend [--hub <n> \| --hub-path <dir>] --parent <p> [--remote <url>] [--parent-path <rel>] [--ref <ref>] [--packs <a,b>] [--include <r>...] [--exclude <r>...] [--remove] [--required-packs <a,b>] [--no-commit]` | MCP `action: "add" \| "remove" \| "set-required-packs"` to manage hub-to-hub `extends` inheritance and `requiredPacks` in `rulebook-hub.json` (locally or via cloneless stream write) |
+| `hub_register` | `hub list` / `hub transports` / `hub register [--name <n>] [--hub-path <dir>] [--remote <uri>] [--transport <id>] [--set-default]` / `hub unregister <name>` | MCP `action: "list" \| "register" \| "unregister" \| "transports"` to manage registered hubs in `~/.config/rulebook/config.json` and inspect supported cloneless streaming transports |
+| `hub_browse` | `hub browse` / `hub search <query>` / `hub read <rule-path>` (each accepts `[--hub <n>] [--hub-path <dir>] [--remote <uri>] [--transport <id>] [--ref <ref>] [--fetch]`) | MCP `action: "catalog" \| "search" \| "read"` to inspect hub packs, search rules, or read one hub rule directly in memory without cloning |
+| `hub_store` | `hub store [<name>] [--remote <uri>] ...` / `hub store-policy [<policy.json>] [--remote <uri>] [--from-policy <id>] [--global] [--pack <p>] [--locked]` | Store or promote a Markdown rule (`from_repo_rule`) OR an executable security policy (`policy_id` / `from_policy_id` + `policy_rules`) into a local or cloneless remote hub, updating `packs/<pack>.json` and `README.md` |
+| `hub_subscribe` | `hub subscribe [--global \| --repo <dir>] [--hub <n>] [--hub-path <dir>] [--remote <uri>] [--transport <id>] [--packs a,b] [--include <r>...] [--exclude <r>...] [--ref <ref>] [--replace] [--before <h> \| --after <h> \| --position <n>] [--no-pull] [--force] [--fetch]` / `hub unsubscribe <name>` / `hub reorder <h1,h2,...>` | MCP `action: "subscribe" \| "unsubscribe" \| "reorder"` to manage 1-to-many ordered hub subscriptions (streaming remote hubs directly into `.rules/hub/<origin-hub>/` without local git clones), write `hub-lock.json` v2, and sync projections |
+| `hub_sync` | `hub sync\|check [--global \| --repo <dir>] [--check] [--fetch] [--force]` / `hub push [--hub <n>] [--dry-run]` | Resolve the multi-hub + inheritance DAG, materialize subscribed `rules/` and `policies/` into `hub/<origin-hub>/` with SHA-256 tamper protection, compile projections, or push committed local hub updates to GitHub (`push: true`) |
 
-## Standalone Embedded Script & Dev Scripts
+## Optimization, Visual Network Dashboard & Harness Wizard Tools (7)
 
+| MCP Tool | CLI Command | Key Arguments & Behavior |
+| :--- | :--- | :--- |
+| `rulebook_open_dashboard` | `dashboard [--port <n>] [--tab network\|hubs\|rules\|workspaces] [--hub <name>] [--no-open] [--json]` | Open the interactive **Rulebook Network Dashboard** (`ui://rulebook/dashboard.html` SEP-1865 MCP App in Antigravity side-pane & **Plugins > Rulebook** sidebar, plus live local `http://127.0.0.1` browser view for Claude Code, Codex, and CLI) visualizing all hubs, packs, inheritance edges, canonical rules, executable policies, workspaces, and harness projections |
+| `optimize` | `optimize [--global] [--repo <r>...] [--directory <d>...] [--hub <h>...] [--staged] [--check]` | Unified wizard analyzer across `rules`, `storage`, `hubs`, and `policies`; automatically consults `~/.config/rulebook/registry.json`, defaults to `cwd`, supports 1..N `repos` (paths or logical names) and recursive `directories`, and returns a 0–100 scorecard, token/byte savings, Quick Wins, structural choices, and semantic review packets |
+| `optimize_rules` | `optimize rules [--global] [--repo <r>...] [--directory <d>...]` | Detect cross-scope (`global` ↔ `project`) & intra-scope exact duplicates, shared `# Heading` section double-loading, near-duplicates, no-op hub overrides, dead/over-broad globs, oversized `always` rules, weak `on-demand` descriptions, and BOM/CRLF drift |
+| `optimize_rule_storage` | `optimize storage [--global] [--repo <r>...] [--directory <d>...] [--keep-backups <n>] [--max-age-days <d>]` | Prune old backup snapshots, orphaned remote git hub clones (`cache/`), untracked `rules/hub/` files, stale `.manifest.json` entries, outdated embedded `.rules/sync.mjs`, incomplete `.rules/.gitignore`, legacy v1/v2 configs, unmanaged native files, and `config.harnesses` vs `harness-discovery@1` drift |
+| `optimize_hubs` | `optimize hubs [--global] [--repo <r>...] [--directory <d>...] [--hub <h>...]` | Detect pack names placed in `include[]` instead of `packs[]`, broken pack/rule refs, redundant includes, cross-hub rule duplication without `extends` inheritance, orphan hub rules, pack hygiene issues, upstream updates, and multi-repo local rule → hub promotion candidates |
+| `optimize_policies` | `optimize policies [--global] [--repo <r>...] [--directory <d>...]` | Detect duplicate/contradictory/shadowed `prefix_rule` patterns across global & project `policies/*.json` and imperative CLI prohibitions in Markdown rules ready to graduate into deterministic `policy-guard@1` enforcement |
+| `optimize_apply` | `optimize apply [--safe-only \| --action <id>...] [--domain <d>...] [--dry-run]` | Snapshot touched files via `createBackupSnapshot`, execute selected deterministic actions (or all low-risk Quick Wins with `safe_only: true`), re-sync projections, verify with `rules_audit`, and return before/after scorecard deltas |
+
+## Standalone Embedded Script, Claude Code Mod & Dev Scripts
+
+- **Claude Code Mod (`hooks/register.tsx`):** Slash commands `/rulebook`, `/rb-sync`, `/rb-optimize [--apply]`, and `/rb-dashboard`, interactive four-view terminal/desktop `Pane` (`01 // topology`, `02 // hubs`, `03 // rules`, `04 // scopes`; summary strip `hubs: N · packs: N · rules: N · policies: N · hygiene: N/100`; buttons `Sync projections`, `Refresh`, `Open topology in browser`, and `Apply N quick wins` when any are ready), `AbovePrompt` quick-win band, and sandbox-safe `Bash` policy guard (`npm run test:claude`).
+- **Specialist Subagent (`rulebook-curator`):** Shipped for both Antigravity (`agents/rulebook-curator.md`) and Claude Code (`claude-agents/rulebook-curator.md`).
 - **Embedded CI sync:** `node .rules/sync.mjs [--check] [--force]` (written by `init --embed-sync`; zero dependencies, Node 18+).
 - **Zero-install local dev:** `npm run dev:check`, `npm run dev:claude`, `npm run dev:codex`, `npm run dev:antigravity` (implemented in `tools/dev.mjs`). See [Local Development & Zero-Install Testing](../workflows/local-development.md).
 
@@ -82,6 +97,12 @@ Served via `resources/list` and `resources/read` (`mimeType: text/markdown`) fro
 | `CLAUDE_CONFIG_DIR` | Override Claude Code global directory (default `~/.claude`) |
 | `CODEX_HOME` | Override OpenAI Codex global directory (default `~/.codex`) |
 | `GEMINI_CONFIG_DIR` | Override Google Antigravity global directory (default `~/.gemini/config`) |
+| `RULEBOOK_NO_OPTIMIZE_HINTS` | Set to `1` to suppress lifecycle optimization nudges in hooks, MCP responses, and pre-commit |
+| `RULEBOOK_HUB_TRANSPORT` | Optional default hub transport override (`auto` \| `stream` \| `github` \| `gist` \| `gitlab` \| `ssh` \| `gdrive` \| `s3` \| `r2` \| `https` \| `git`) |
+| `RULEBOOK_GITHUB_TOKEN` | Token for cloneless GitHub / Gist streaming (falls back to `GITHUB_TOKEN`, `GH_TOKEN`, `gh auth token`, `git credential fill`, or anonymous `codeload`) |
+| `RULEBOOK_GITLAB_TOKEN` | Token for cloneless GitLab streaming (falls back to `GITLAB_TOKEN`, `GL_TOKEN`, or `git credential fill`) |
+| `RULEBOOK_GDRIVE_TOKEN` | OAuth Bearer token for Google Drive v3 folder/file streaming & writes (falls back to `GOOGLE_OAUTH_ACCESS_TOKEN`, `GOOGLE_API_KEY`, `gcloud auth`, or zero-auth shared archive links) |
+| `AWS_ACCESS_KEY_ID` / `R2_ACCESS_KEY_ID` | SigV4 credentials for `s3://` and Cloudflare `r2://` (`R2_ACCOUNT_ID`) cloneless streaming |
 
 ## Related Documentation
 
@@ -89,6 +110,7 @@ Served via `resources/list` and `resources/read` (`mimeType: text/markdown`) fro
 - [Quickstart](../getting-started/quickstart.md) — Step-by-step installation and usage examples
 - [Canonical Schema & Frontmatter](canonical-schema.md) — Complete frontmatter and JSON config schemas
 - [Centralized Hubs & Packs](../workflows/hub-and-packs.md) — Hub workflows, pack inheritance, and overrides
+- [Optimization, Machine Registry & Lifecycle Nudges](../workflows/optimization-and-hygiene.md) — Multi-target optimization wizard, safe auto-fixes, and dirty/staged rule nudges
 - [Projections, Budgets & CI](../workflows/projections-and-ci.md) — Budget limits and static audit hazard codes
 - [Global Scope & Brownfield Migration](../workflows/global-and-migration.md) — Global projections and legacy import mapping
 - [Local Development & Zero-Install Testing](../workflows/local-development.md) — Live dev harness and pre-commit checks

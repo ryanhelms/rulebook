@@ -10,6 +10,7 @@ paths:
   - ".npmrc"
   - "package.json"
   - "**/deploy.config.json"
+overrides: "plugin-rulebook-hub/stacks/react-vite-plugin-site.md"
 ---
 
 # React + Vite Plugin Website Standards
