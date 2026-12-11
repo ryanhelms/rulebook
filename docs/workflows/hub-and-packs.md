@@ -1,13 +1,13 @@
 ---
 type: Guide
 title: Centralized Hubs & Packs
-description: Compose 1-to-many ordered hubs, hub-to-hub inheritance, cross-hub pack extends, strict policy locks, SHA-256 lockfiles, provenance inspection, and local overrides.
+description: Compose 1-to-many ordered hubs, single-user personal and team-shared GitHub repositories (rules + executable policies), hub-to-hub inheritance, cross-hub pack extends, strict policy locks, SHA-256 lockfiles, provenance inspection, and local overrides.
 status: stable
-tags: [hub, multi-hub, inheritance, packs, policy-locks, overrides, lockfile, git]
+tags: [hub, multi-hub, personal, team, policies, inheritance, packs, policy-locks, overrides, lockfile, git]
 generated:
-  by: rulebook/0.3.0
-  at: "2026-12-10T23:30:00Z"
-stale_after: "2027-06-10T00:00:00Z"
+  by: rulebook/0.7.0
+  at: "2026-12-11T19:45:00Z"
+stale_after: "2027-06-11T00:00:00Z"
 ---
 
 # Centralized Hubs & Packs
@@ -16,7 +16,7 @@ Rulebook works standalone per project without any hub. For multi-repo organizati
 
 ## Hub Repository Layout
 
-Initializing a hub with `hub_init` (or `node scripts/rulebook.mjs hub init <dir>`) scaffolds `rulebook-hub.json` v2 (with optional `extends` and `requiredPacks`), `rules/{global,stacks,workflows}/`, `packs/base.json`, and an auto-maintained `README.md` catalog, auto-commits locally (never auto-pushes), and registers the hub in `~/.config/rulebook/config.json`.
+Initializing a hub with `hub_init` (or `node scripts/rulebook.mjs hub init <dir>`) scaffolds `rulebook-hub.json` v2 (with optional `extends` and `requiredPacks`), `rules/{global,stacks,workflows}/`, `policies/`, `packs/base.json`, and an auto-maintained `README.md` catalog, auto-commits locally (never auto-pushes), and registers the hub in `~/.config/rulebook/config.json`.
 
 A real multi-pack hub such as `ryanhelms/plugin-site-rulebook-hub` looks like:
 
@@ -154,9 +154,29 @@ To customize a non-locked hub rule for one repository (or in a child hub), creat
 
 During compilation (`resolveValidRulesWithOverrides`), the higher-precedence rule replaces the target rule across every harness while `hub_sync` continues tracking upstream updates without conflict.
 
+## Dedicated Single-User Personal & Team-Shared GitHub Repositories
+
+Hub repositories distribute **both** Markdown rules (`rules/**/*.md`) and executable security policies (`policies/*.json` listed in `packs/<pack>.json` `policies: [...]`), enabling clean separation between personal preferences and shared team standards:
+
+1. **Single-User Personal GitHub Repository (`hub export-personal` & `bootstrap --personal-remote`):**
+   - Export your local `~/.config/rulebook/{rules,policies}` into a dedicated private GitHub repository and link `global.hubs[]` automatically (with timestamped backup and zero double-loading):
+     ```bash
+     # Machine A: export global personal rules/policies & push to your private GitHub repo
+     node scripts/rulebook.mjs hub export-personal ~/GitHub/<user>/personal-rulebook --name personal --remote git@github.com:<user>/personal-rulebook.git
+     node scripts/rulebook.mjs hub push --hub personal
+
+     # Machine B: 1-command onboarding on a fresh laptop or cloud devbox
+     node scripts/rulebook.mjs bootstrap --global --personal-remote git@github.com:<user>/personal-rulebook.git
+     ```
+   - Personal rules and policies compile into your global harness homes (`~/.claude/`, `~/.codex/`, `~/.gemini/config/`, `~/.copilot/`) without touching any shared repository's `.rules/config.json` or `AGENTS.md`.
+2. **Team & Org Shared GitHub Repositories (`hub store-policy` & Layered `extends`):**
+   - Store shared rules (`hub_store`) and executable `PreToolUse` / Codex Starlark policies (`hub_store` with `policy_id` / `from_policy_id`, or CLI `rulebook hub store-policy`) into a team or org GitHub repo, optionally marking mandatory policies `locked: true`.
+   - When an engineer works inside a team project, **Org locked policies + Team rules/policies + Personal global rules/policies** evaluate together seamlessly while keeping committed repo files 100% team-clean.
+
 ## Related Documentation
 
 - [Canonical Schema & Frontmatter](../reference/canonical-schema.md) — Exact `hub` subscription object, `hub-lock.json`, and `overrides` frontmatter specification
+- [Optimization, Machine Registry & Lifecycle Nudges](optimization-and-hygiene.md) — Automated `refactorHubInheritance`, cross-scope deduplication, and multi-target wizard
 - [Projections, Budgets & CI](projections-and-ci.md) — Hub freshness checks inside `rules_audit` and CI drift gates
 - [Global Scope & Brownfield Migration](global-and-migration.md) — Subscribing `~/.config/rulebook/` global scope to a centralized hub
 - [Quickstart](../getting-started/quickstart.md) — End-to-end subscribe, pull, and audit walkthrough

@@ -20,16 +20,19 @@ import {
 import {
   configureHubInheritance,
   explainRules,
+  exportGlobalToHub,
   getRulebookStatus,
   initHub,
   listHubCatalog,
   listHubs,
   pullHubRules,
+  pushHub,
   readHubRule,
   registerHub,
   reorderHubSubscriptions,
   resolveHub,
   searchHubRules,
+  storeHubPolicy,
   storeHubRule,
   subscribeToHub,
   unregisterHub,
@@ -144,7 +147,7 @@ function usage() {
       'Usage:',
       '  rulebook mcp',
       '  rulebook status [--repo <dir>]',
-      '  rulebook bootstrap [--global | --repo <dir>] [--auto] [--dry-run]',
+      '  rulebook bootstrap [--global | --repo <dir>] [--personal-remote <url>] [--personal-hub <name>] [--personal-packs <a,b>] [--auto] [--dry-run]',
       '  rulebook adopt [--global | --repo <dir>] [--apply] [--harnesses ...]',
       '  rulebook absorb [--global | --repo <dir>] [--from-event] [--file <path>...] [--dry-run]',
       '  rulebook restore [<backup-id>] [--global | --repo <dir>]',
@@ -161,7 +164,10 @@ function usage() {
       '  rulebook upsert <name> --mode <always|glob|on-demand|manual> [--global | --repo <dir>] [--description <text>] [--path <glob>...] [--overrides <hub/path>] [--locked] [--harness <name>...] [--priority <n>] [--body <text> | --body-stdin]',
       '  rulebook remove <name> [--global | --repo <dir>]',
       '  rulebook migrate [--repo <dir>] [--apply] [--remove-legacy] [--harnesses ...]',
-      '  rulebook hub init <dir> [--name <name>] [--description <text>] [--remote <url>] [--extends <hub[:packs]>...] [--required-packs <a,b>] [--no-git-init] [--no-commit] [--set-default]',
+      '  rulebook hub init <dir> [--name <name>] [--description <text>] [--remote <url>] [--extends <hub[:packs]>...] [--required-packs <a,b>] [--from-global] [--pack <name>] [--no-policies] [--policy-ids <a,b>] [--no-link-global] [--dry-run] [--no-git-init] [--no-commit] [--set-default]',
+      '  rulebook hub export-personal <dir> [--name <name>] [--remote <url>] [--pack <personal>] [--no-policies] [--policy-ids <a,b>] [--no-link-global] [--dry-run]',
+      '  rulebook hub store-policy [<policy.json>] [--hub <name>] [--hub-path <dir>] [--from-policy <id>] [--global] [--pack <pack>] [--locked] [--no-commit] [--dry-run]',
+      '  rulebook hub push [--hub <name> | --hub-path <dir>] [--dry-run]',
       '  rulebook hub extend [--hub <name> | --hub-path <dir>] --parent <name> [--remote <url>] [--ref <ref>] [--packs <a,b>] [--remove] [--required-packs <a,b>] [--no-commit]',
       '  rulebook hub register [--name <name>] [--hub-path <dir>] [--remote <url>] [--set-default]',
       '  rulebook hub unregister <name>',
@@ -191,9 +197,25 @@ async function handleHubCli(rest) {
     return;
   }
 
-  if (sub === 'init') {
+  if (sub === 'init' || sub === 'export-personal') {
     const dir = positionals[0] || flags['hub-path'];
-    if (!dir) throw new Error('Usage: rulebook hub init <dir> [--name <name>] [--extends <hub>...] [--no-commit]');
+    if (!dir) throw new Error('Usage: rulebook hub init <dir> [--name <name>] [--from-global] [--extends <hub>...] [--no-commit]');
+    if (sub === 'export-personal' || flags['from-global']) {
+      const res = exportGlobalToHub(dir, {
+        name: flags.name,
+        description: flags.description,
+        remote: flags.remote,
+        defaultBranch: flags['default-branch'] || 'main',
+        pack: Array.isArray(flags.pack) ? flags.pack[0] : flags.pack || 'personal',
+        includePolicies: !flags['no-policies'],
+        policyIds: splitCsv(flags['policy-ids']) ?? null,
+        linkGlobal: !flags['no-link-global'],
+        commit: !flags['no-commit'],
+        dryRun: Boolean(flags['dry-run']),
+      });
+      printJson(res, res.ok);
+      return;
+    }
     const res = initHub(dir, {
       name: flags.name,
       description: flags.description,
@@ -386,6 +408,56 @@ async function handleHubCli(rest) {
       order,
       pull: !flags['no-pull'],
       force: Boolean(flags.force),
+    });
+    printJson(res, res.ok);
+    return;
+  }
+
+  if (sub === 'store-policy') {
+    const resolved = resolveHub({
+      repoRoot,
+      hubName: flags.hub,
+      hubPath: flags['hub-path'],
+    });
+    if (!resolved.ok) {
+      printJson(resolved, false);
+      return;
+    }
+    const file = positionals[0] || (Array.isArray(flags.file) ? flags.file[0] : flags.file);
+    const parsedFile = file ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+    const res = storeHubPolicy(resolved.dir, {
+      id: flags.id || parsedFile.id || null,
+      description: flags.description || parsedFile.description || '',
+      locked: flags.locked !== undefined ? Boolean(flags.locked) : parsedFile.locked,
+      harnesses: splitCsv(flags.harness) || parsedFile.harnesses || null,
+      rules: parsedFile.rules || [],
+      pack: Array.isArray(flags.pack) ? flags.pack[0] : flags.pack ?? null,
+      packDescription: flags['pack-description'] || '',
+      packExtends: flags['pack-extends'] !== undefined ? splitCsv(flags['pack-extends']) : null,
+      fromScope: isGlobal ? 'global' : 'project',
+      fromRepoRoot: repoRoot,
+      fromPolicyId: flags['from-policy'] || null,
+      linkLocal: Boolean(flags['link-local']),
+      commit: !flags['no-commit'],
+      commitMessage: flags['commit-message'] || null,
+      dryRun: Boolean(flags['dry-run']),
+    });
+    printJson(res, res.ok);
+    return;
+  }
+
+  if (sub === 'push') {
+    const resolved = resolveHub({
+      repoRoot,
+      hubName: flags.hub || positionals[0],
+      hubPath: flags['hub-path'],
+    });
+    if (!resolved.ok) {
+      printJson(resolved, false);
+      return;
+    }
+    const res = pushHub(resolved.dir, {
+      dryRun: Boolean(flags['dry-run']),
     });
     printJson(res, res.ok);
     return;
@@ -721,6 +793,9 @@ async function main() {
       repoRoot: scope === 'global' ? null : repoRoot,
       auto: Boolean(flags.auto),
       embedSync: !flags['no-embed-sync'],
+      personalRemote: flags['personal-remote'] || null,
+      personalHubName: flags['personal-hub'] || null,
+      personalPacks: splitCsv(flags['personal-packs']) ?? [],
       dryRun: Boolean(flags['dry-run']),
     });
     printJson(res, res.ok);

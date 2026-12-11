@@ -23,13 +23,10 @@ Use this skill when the user wants centralized multi-repo rule sharing via dedic
 - Call `hub_register` with `action: "register"` / `"list"` / `"unregister"`.
 - Call `hub_browse` with `action: "catalog"` (shows `extends`, `requiredPacks`, and cross-hub packs), `"search"` + `query`, or `"read"` + `rule_path`.
 
-### 4. Store or Promote a Rule into a Hub
-1. Consult `docs_matrix` for the rule's `mode` (`always`, `glob`, `on-demand`, `manual`).
-2. Call `hub_store`:
-   - Pass `locked: true` for base invariants that downstream child hubs and repos must not exclude or override.
-   - Pass `overrides: "<parent-hub>/<relPath>"` (or matching explicit `id`) in a child hub to intentionally refine an unlocked parent rule.
-   - Pass `pack` and optional `pack_extends` (supports intra-hub packs and cross-hub `"<parent-hub>:<pack>"`).
-   - Pass `from_repo_rule` (+ `link_local: true`) to promote an existing project rule into a hub.
+### 4. Store or Promote Rules & Executable Policies (or Personal Global Setup)
+1. **Markdown rules**: consult `docs_matrix` for `mode`, then call `hub_store` (`locked: true` for base invariants, `overrides: "<parent-hub>/<relPath>"` in child hubs, `pack` + `pack_extends`, or `from_repo_rule` + `link_local: true`).
+2. **Executable security policies (`policies/*.json`)**: call `hub_store` with `policy_id` + `policy_rules` (or promote an existing policy via `from_policy_id` + `from_scope` + `link_local: true`) and `pack` so `hub_sync` distributes deterministic `PreToolUse` / Codex Starlark policies across teammates or machines.
+3. **Dedicated Single-User Personal GitHub Repo**: call `hub_init(hub_path, name, remote, from_global: true)` to export `~/.config/rulebook/{rules,policies}` into a personal GitHub repo and link `global.hubs[]`; push on user request via `hub_sync(hub_name, push: true)` and onboard new machines in one call via `rules_bootstrap(scope: "global", personal_remote: "<git-url>")`.
 
 ### 5. Subscribe 1-to-Many Hubs (Project or Global Scope)
 - Call `hub_subscribe(action: "subscribe", scope, hub_name, packs, include, exclude)` — **upserts by hub name** by default without disturbing other subscribed hubs.
