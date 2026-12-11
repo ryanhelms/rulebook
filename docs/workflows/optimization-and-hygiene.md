@@ -55,6 +55,20 @@ node scripts/rulebook.mjs optimize apply --safe-only
 | **Hubs** | `optimize_hubs` / `optimize hubs` | Pack names mistakenly placed in `include[]` instead of `packs[]` (auto-moved to `packs[]`), unknown pack/rule references with fuzzy hints, redundant `include[]` entries already covered by packs, upstream hub updates, pack duplicate/missing rule cleanup, orphan hub rules, and cross-repo shared local rules | Refactoring overlapping hubs with `hub_extend` inheritance (`extends`) and promoting duplicated local rules across ≥2 tracked repos via `hub_store` |
 | **Policies** | `optimize_policies` / `optimize policies` | Duplicate rule entries inside `policies/*.json`, project rules redundant with global policies, contradictory decisions on identical patterns, and shadowed/unreachable command prefix rules (where a shorter stricter prefix always wins) | Graduating imperative CLI prohibitions in Markdown prose (e.g. ``Never run `git commit --no-verify` ``) into deterministic `policy-guard@1` / Codex Starlark rules via `policy_manage` |
 
+## Auto-Optimization vs. Structured Conflict Interviews (`questions[]`)
+
+Rulebook enforces a strict two-mode optimization contract across both explicit `optimize*` runs and write-time MCP tools (`rules_upsert`, `hub_store`, `hub_subscribe`, `policy_manage`):
+
+1. **Write-Time & Mechanical Auto-Optimization (Unconflicted):**
+   - `rules_upsert` and `hub_store` automatically strip UTF-8 BOMs, normalize CRLF to LF, deduplicate `paths[]` / `harnesses[]`, and trim redundant leading `./` glob prefixes.
+   - `hub_subscribe` automatically strips redundant `include[]` rules already covered by requested `packs[]`, and in project scope auto-moves pack names placed inside `include[]` into `packs[]`.
+   - `policy_manage(action: "upsert")` automatically deduplicates identical `(kind, pattern/host, decision)` entries on write.
+   - `optimize_apply(safe_only: true)` executes all unconflicted low-risk Quick Wins after taking a timestamped `createBackupSnapshot`.
+2. **Structured User Interviews (`questions[]` & `optimizationQuestions[]`) When Conflicted:**
+   - Whenever an optimization or write has multiple valid architectural directions (cross-scope `global` vs `project` duplicates, global hub pack scope ambiguity, cross-hub rule overlap needing `refactor_hub_inheritance`, intra-scope shared `#`/`##` sections across sibling files, newly detected SPI harnesses, or prose CLI prohibitions ready for `policy_manage`), Rulebook emits strongly typed `OptimizationQuestion` descriptors (`question`, `isMultiSelect`, and `(Recommended)`-first `options[]` mapped directly to `actionIds` or `toolCall`).
+   - All Rulebook skills (`rulebook-optimize`, `rulebook-manage`, `rulebook-hub`) instruct harnesses to interview the user via `AskUserQuestion` / `ask_question` rather than guessing silently.
+   - When `global` scope actively locks an identical SHA-256 `locked: true` hub rule across the machine, project hub subscriptions are permitted to `exclude` that duplicate rule without violating `locked_rule_excluded`.
+
 ## Interactive Harness Wizard (`rulebook-optimize`)
 
 Invoke the `rulebook-optimize` skill in Claude Code, OpenAI Codex, or Google Antigravity to run a 4-step guided cleanup:

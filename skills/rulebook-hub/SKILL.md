@@ -37,7 +37,8 @@ Use this skill when the user wants centralized multi-repo rule sharing via dedic
 - Remove a hub cleanly (and prune its materialized files): `hub_subscribe(action: "unsubscribe", scope, hub_name)`.
 - Rules materialize by originating hub under `hub/<origin-hub>/<relPath>` (deduplicating diamonds) with `resolvedOrder` pinned in `hub-lock.json` v2.
 
-### 6. Pull, Explain Provenance, and Migrate v2 Configs
+### 6. Pull, Explain Provenance, Auto-Optimize & Migrate v2 Configs
 - Pull/check all direct and transitive hubs: `hub_sync(scope, check: true|false, fetch: true)`.
 - Inspect resolved DAG, effective rules, override chains, and per-hub budget breakdown: `rules_explain(scope, rule?)`.
+- When `hub_subscribe` or `optimize_hubs` returns `optimizationQuestions` / `questions` (such as cross-hub rule duplication ready for `refactor_hub_inheritance`, global pack scope conflicts, or cross-scope duplicates), **interview the user** via `AskUserQuestion` / `ask_question` and execute the chosen `optimize_apply(action_ids: [...])` or `toolCall`.
 - Upgrade legacy v1/v2 configs (`.rules/config.json` / `~/.config/rulebook/config.json`) to config v3 (`hubs: [...]`) and `hub-lock.json` v2: preview via `rules_migrate_config(scope, dry_run: true)` then apply with `dry_run: false`.

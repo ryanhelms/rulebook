@@ -178,19 +178,27 @@ test('optimize_rules, optimize_rule_storage, optimize_hubs, optimize_policies, a
     fs.mkdirSync(path.dirname(orphanHubRule), { recursive: true });
     fs.writeFileSync(orphanHubRule, '---\nmode: always\n---\nGhost');
 
-    // 5. Policies: duplicate rule entries + shadowed narrower rule
-    upsertPolicy({
-      scope: 'project',
-      repoRoot: repoA,
-      id: 'ops',
-      description: 'Ops policy',
-      rules: [
-        { kind: 'command', pattern: ['git', 'push'], decision: 'forbidden', justification: 'Block all pushes' },
-        { kind: 'command', pattern: ['git', 'push'], decision: 'forbidden', justification: 'Block all pushes' },
-        { kind: 'command', pattern: ['git', 'push', '--tags'], decision: 'prompt', justification: 'Shadowed by git push deny' },
-      ],
-      env,
-    });
+    // 5. Policies: pre-existing hand-edited JSON file with duplicate rule entries + shadowed narrower rule
+    const opsPolicyPath = path.join(repoA, '.rules', 'policies', 'ops.json');
+    fs.mkdirSync(path.dirname(opsPolicyPath), { recursive: true });
+    fs.writeFileSync(
+      opsPolicyPath,
+      `${JSON.stringify(
+        {
+          version: 1,
+          id: 'ops',
+          description: 'Ops policy',
+          rules: [
+            { kind: 'command', pattern: ['git', 'push'], decision: 'forbidden', justification: 'Block all pushes' },
+            { kind: 'command', pattern: ['git', 'push'], decision: 'forbidden', justification: 'Block all pushes' },
+            { kind: 'command', pattern: ['git', 'push', '--tags'], decision: 'prompt', justification: 'Shadowed by git push deny' },
+          ],
+        },
+        null,
+        2,
+      )}\n`,
+      'utf8',
+    );
 
     // Run holistic `optimizeAll`
     const report = optimizeAll({
@@ -217,7 +225,11 @@ test('optimize_rules, optimize_rule_storage, optimize_hubs, optimize_policies, a
       'should detect `git commit --no-verify` prose prohibition for policy graduation',
     );
 
-    // Apply all low-risk Quick Wins (`safeOnly: true`) and verify backup creation + fixes!
+    // Apply all low-risk unconflicted Quick Wins (`safeOnly: true`) and verify conflicted global pack choice is interviewed instead of blindly guessed!
+    assert.ok(
+      report.questions.some((q) => q.conflictCode === 'global_hub_pack_scope'),
+      'conflicted global pack-in-include must surface an interview question rather than silently guessing',
+    );
     const applyRes = applyOptimizations({
       cwd: repoA,
       safeOnly: true,
@@ -225,16 +237,24 @@ test('optimize_rules, optimize_rule_storage, optimize_hubs, optimize_policies, a
       env,
     });
     assert.equal(applyRes.ok, true);
-    assert.ok(applyRes.appliedCount >= 7);
+    assert.ok(applyRes.appliedCount >= 6);
     assert.ok(applyRes.backups.length >= 1, 'must snapshot touched files before mutating');
     assert.ok(applyRes.delta.afterScore > applyRes.delta.beforeScore);
 
-    // Verify mutations landed cleanly
+    // Verify unconflicted mutations landed cleanly
     assert.equal(fs.existsSync(path.join(repoA, '.rules', 'strict-typing-copy.md')), false);
     assert.equal(fs.existsSync(orphanCache), false);
     assert.equal(fs.existsSync(orphanHubRule), false);
     assert.match(fs.readFileSync(path.join(repoA, '.rules', 'sync.mjs'), 'utf8'), /rulebook-sync-version:/);
 
+    // Explicitly approve the global pack action ID from the interview
+    const globalPackAct = report.actions.find((a) => a.code === 'hub_pack_in_include');
+    const applyGlobalPack = applyOptimizations({
+      cwd: repoA,
+      actionIds: [globalPackAct.id],
+      env,
+    });
+    assert.equal(applyGlobalPack.ok, true);
     const fixedGlobalCfg = JSON.parse(fs.readFileSync(gCfgFile, 'utf8'));
     assert.deepEqual(fixedGlobalCfg.global.hubs[0].packs, ['plugin-full']);
     assert.deepEqual(fixedGlobalCfg.global.hubs[0].include, []);
@@ -319,6 +339,210 @@ test('intelligent lifecycle nudges detect dirty/staged git rule surfaces, suppre
     assert.equal(cliStaged.status, 0);
     const stagedOut = JSON.parse(cliStaged.stdout);
     assert.equal(stagedOut.shouldNudge, true);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('conflict interview questions, intra-scope shared section extraction, automated refactorHubInheritance, write-time auto-optimization, and globally-satisfied locked excludes work end-to-end', () => {
+  const { base, env } = makeSandbox('rb-opt-interview-');
+  try {
+    initGlobal({ env });
+    const parentHub = path.join(base, 'parent-hub');
+    const childHub = path.join(base, 'child-hub');
+    const repo = path.join(base, 'app-repo');
+    initGitRepo(repo);
+    initRepo(repo, { libDir: LIB_DIR });
+
+    // 1. Setup parentHub & childHub with 2 identical rules (1 locked: true) + 1 refined override + 1 unique child rule
+    initHub(parentHub, { name: 'parent-hub', env });
+    initHub(childHub, { name: 'child-hub', env });
+
+    const lockedBody = '# Strict Typing Standards\n\nEnable maximum static compiler strictness across every file.';
+    const sharedWorkflowBody = '# Git Branching\n\nUse short-lived feat/* and fix/* branches and squash-merge into main.';
+    storeHubRule(parentHub, {
+      name: 'global/strict-typing.md',
+      mode: 'always',
+      description: 'Strict typing',
+      locked: true,
+      body: lockedBody,
+      pack: 'engineering-standards',
+      env,
+    });
+    storeHubRule(parentHub, {
+      name: 'workflows/git.md',
+      mode: 'always',
+      description: 'Git workflow',
+      body: sharedWorkflowBody,
+      pack: 'base',
+      packExtends: ['engineering-standards'],
+      env,
+    });
+    storeHubRule(parentHub, {
+      name: 'stacks/ui.md',
+      mode: 'glob',
+      description: 'Base UI',
+      paths: ['src/**/*.tsx'],
+      body: '# UI Stack\n\nUse shared design tokens.',
+      pack: 'base',
+      env,
+    });
+
+    // Duplicate into childHub + refine stacks/ui.md + add unique child rule
+    storeHubRule(childHub, {
+      name: 'global/strict-typing.md',
+      mode: 'always',
+      description: 'Strict typing',
+      locked: true,
+      body: lockedBody,
+      pack: 'base',
+      env,
+    });
+    storeHubRule(childHub, {
+      name: 'workflows/git.md',
+      mode: 'always',
+      description: 'Git workflow',
+      body: sharedWorkflowBody,
+      pack: 'base',
+      env,
+    });
+    storeHubRule(childHub, {
+      name: 'stacks/ui.md',
+      mode: 'glob',
+      description: 'Refined site UI',
+      paths: ['src/**/*.tsx', 'site/**/*.tsx'],
+      body: '# UI Stack\n\nUse shared design tokens and DocsBrowser.',
+      pack: 'base',
+      env,
+    });
+    storeHubRule(childHub, {
+      name: 'workflows/precommit.md',
+      mode: 'always',
+      description: 'Pre-commit',
+      body: '# Pre-Commit\n\nNever bypass pre-commit checks with `git commit --no-verify`.',
+      pack: 'base',
+      env,
+    });
+
+    // 2. Global scope subscribes to parent-hub engineering-standards (locking strict-typing globally)
+    // AND has two global files sharing an identical >240B `## Shared Helper Workflow` section!
+    subscribeToHub({ scope: 'global', hubName: 'parent-hub', packs: ['engineering-standards'], env });
+    const sharedHelperSection = [
+      '<!-- HELPER_WORKFLOW_START -->',
+      '## Shared Helper Workflow',
+      '',
+      'Proactively coordinate bounded editing tasks with clear acceptance criteria, deterministic test execution, and strict scope isolation across local helper panes without weakening repository guardrails or approval boundaries.',
+      '<!-- HELPER_WORKFLOW_END -->',
+    ].join('\n');
+    upsertGlobalRule({
+      name: 'claude-only',
+      mode: 'always',
+      description: 'Claude notes',
+      harnesses: ['claude'],
+      body: `## Claude Specific\n\nPrefer structured question dialogs.\n\n${sharedHelperSection}`,
+      env,
+    });
+    upsertGlobalRule({
+      name: 'codex-only',
+      mode: 'always',
+      description: 'Codex notes',
+      harnesses: ['codex'],
+      body: `${sharedHelperSection}\n\n## Codex Specific\n\nKeep root AGENTS.md concise.`,
+      env,
+    });
+
+    // 3. Project write-time auto-optimization: passing pack "base" inside include[] on project scope auto-moves to packs[]!
+    const subProj = subscribeToHub({
+      scope: 'project',
+      repoRoot: repo,
+      hubName: 'child-hub',
+      packs: [],
+      include: ['base'],
+      env,
+    });
+    assert.equal(subProj.ok, true);
+    assert.deepEqual(subProj.subscription.packs, ['base']);
+    assert.deepEqual(subProj.subscription.include, []);
+    assert.ok(Array.isArray(subProj.autoOptimized) && subProj.autoOptimized.length > 0);
+
+    // 4. Policy write-time auto-deduplication
+    const polWrite = upsertPolicy({
+      scope: 'project',
+      repoRoot: repo,
+      id: 'dedupe-test',
+      rules: [
+        { kind: 'command', pattern: ['rm', '-rf', '/'], decision: 'forbidden' },
+        { kind: 'command', pattern: ['rm', '-rf', '/'], decision: 'forbidden' },
+      ],
+      env,
+    });
+    assert.equal(polWrite.ok, true);
+    assert.equal(polWrite.policy.rules.length, 1);
+    assert.ok(polWrite.autoOptimized?.length === 1);
+
+    // 5. Run optimizeAll -> verify structured interview `questions[]` are generated for conflicted choices!
+    const report = optimizeAll({ cwd: repo, env });
+    assert.ok(report.questions.length >= 3);
+    const conflictCodes = new Set(report.questions.map((q) => q.conflictCode));
+    assert.ok(conflictCodes.has('cross_hub_inheritance_choice'), 'must generate hub inheritance interview question');
+    assert.ok(conflictCodes.has('intra_scope_shared_section'), 'must generate intra-scope shared section question');
+    assert.ok(conflictCodes.has('cross_scope_duplicate_resolution'), 'must generate cross-scope duplicate question');
+    assert.ok(conflictCodes.has('prose_to_policy_graduation'), 'must generate prose-to-policy graduation question');
+
+    // 6. Execute approved interview actions: refactor_hub_inheritance + extract_shared_section
+    const hubInheritAct = report.actions.find((a) => a.code === 'cross_hub_duplicate_rules');
+    const sharedSecAct = report.actions.find((a) => a.code === 'intra_scope_duplicate_sections');
+    assert.ok(hubInheritAct && sharedSecAct);
+
+    const applyInterview1 = applyOptimizations({
+      cwd: repo,
+      actionIds: [hubInheritAct.id, sharedSecAct.id],
+      env,
+    });
+    assert.equal(applyInterview1.ok, true);
+
+    // Verify child-hub now extends parent-hub, deleted identical files, and stamped overrides on stacks/ui.md!
+    assert.equal(fs.existsSync(path.join(childHub, 'rules', 'workflows', 'git.md')), false);
+    assert.equal(fs.existsSync(path.join(childHub, 'rules', 'global', 'strict-typing.md')), false);
+    assert.match(
+      fs.readFileSync(path.join(childHub, 'rules', 'stacks', 'ui.md'), 'utf8'),
+      /overrides: "parent-hub\/stacks\/ui\.md"/,
+    );
+
+    // Verify shared global rule helper-workflow.md was extracted for [claude, codex] and stripped from source files!
+    const extractedFile = path.join(env.RULEBOOK_HOME, 'rules', 'helper-workflow.md');
+    assert.equal(fs.existsSync(extractedFile), true);
+    const extractedRaw = fs.readFileSync(extractedFile, 'utf8');
+    assert.match(extractedRaw, /claude/);
+    assert.match(extractedRaw, /codex/);
+    assert.doesNotMatch(fs.readFileSync(path.join(env.RULEBOOK_HOME, 'rules', 'claude-only.md'), 'utf8'), /Shared Helper Workflow/);
+    assert.doesNotMatch(fs.readFileSync(path.join(env.RULEBOOK_HOME, 'rules', 'codex-only.md'), 'utf8'), /Shared Helper Workflow/);
+
+    // 7. Re-pull project from refactored child-hub and exclude globally-satisfied locked rule `strict-typing.md`!
+    const pullAfterRefactor = subscribeToHub({
+      scope: 'project',
+      repoRoot: repo,
+      hubName: 'child-hub',
+      packs: ['base'],
+      env,
+    });
+    assert.equal(pullAfterRefactor.ok, true);
+
+    const report2 = optimizeAll({ cwd: repo, env });
+    const crossDupAct = report2.actions.find((a) => a.code === 'cross_scope_duplicate_rule');
+    assert.ok(crossDupAct && crossDupAct.autoFixable, 'globally-satisfied locked duplicate must be auto-fixable on approval');
+
+    const applyCrossDup = applyOptimizations({
+      cwd: repo,
+      actionIds: [crossDupAct.id],
+      env,
+    });
+    assert.equal(applyCrossDup.ok, true);
+    assert.equal(
+      fs.existsSync(path.join(repo, '.rules', 'hub', 'parent-hub', 'global', 'strict-typing.md')),
+      false,
+      'project excluded duplicate locked rule cleanly because global enforces identical SHA-256 locked rule',
+    );
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }

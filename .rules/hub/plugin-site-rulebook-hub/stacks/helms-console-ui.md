@@ -6,6 +6,7 @@ paths:
   - "site/src/**"
   - "sites/**/src/**"
   - "src/**"
+overrides: "plugin-rulebook-hub/stacks/helms-console-ui.md"
 ---
 
 # Helms Design System (@ryanhelms/tokens + @ryanhelms/ui + @ryanhelms/docs)

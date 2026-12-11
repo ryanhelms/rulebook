@@ -27,14 +27,18 @@ Guide the user through an interactive, safe, backup-first optimization of their 
      - **Tier 2 — Structural & Hub Choices (`wizard.structuralChoices`):** Cross-hub rule duplication needing `hub_extend` inheritance, multi-repo local rules ready for `hub_store` promotion, dead/over-broad globs, or newly detected harnesses from `harness-discovery@1`.
      - **Tier 3 — Semantic Rule & Policy Polish (`wizard.semanticPolish`):** Pre-filtered `semanticPackets` for near-duplicate rule consolidation, cross-scope duplicated `# Heading` sections, oversized `always` rules (>90 lines / >5 KB) to split into `mode: glob` / `mode: on-demand` or Skills, and imperative CLI prohibitions in Markdown to graduate into `policies/*.json`.
 
-### Step 2: Confirm User Preferences Before Mutating
+### Step 2: Auto-Optimize Unconflicted Quick Wins & Interview on Conflicted `questions[]`
 
-Ask the user how they want to proceed:
-1. **Apply all Tier 1 Quick Wins** in one backed-up batch (`optimize_apply(safe_only: true)`).
-2. **Select specific Tier 1 / Tier 2 actions** by category or ID (`optimize_apply(action_ids: [...])`).
-3. **Walk through Tier 3 Semantic Polish** (drafting diffs for user approval).
+Rulebook strictly separates **unconflicted mechanical optimizations** from **conflicted architectural choices**:
 
-Never delete or rewrite non-trivial user prose without confirmation. Every `optimize_apply` run automatically snapshots touched files via `createBackupSnapshot` (restorable anytime with `rules_restore`).
+1. **Auto-Optimize Unconflicted Quick Wins (`wizard.quickWins`):**
+   - Low-risk mechanical hygiene (`risk: "low"`, not tied to a conflict in `questions[]` — e.g., BOM/CRLF normalization, deduplicating identical policy entries, refreshing `.rules/sync.mjs`, repairing `.rules/.gitignore`, pruning expired backups/orphan caches, re-syncing `.manifest.json`) can be applied cleanly via `optimize_apply(safe_only: true)`.
+   - Every `optimize_apply` run automatically snapshots touched files via `createBackupSnapshot` (restorable anytime via `rules_restore`).
+2. **Interview User on Conflicted Decisions (`questions[]`):**
+   - Whenever `questions` (or `optimizationQuestions` on write tools) is non-empty, **do not guess silently**: interview the user immediately using your native question dialog (`AskUserQuestion` in Claude Code, `ask_question` in Antigravity, or concise numbered options when no dialog tool exists).
+   - Every item in `questions[]` already carries a standalone `question`, `isMultiSelect`, and ordered `options[]` (first option marked `(Recommended)`) mapped directly to `actionIds` (`optimize_apply(action_ids: [...])`) or `toolCall` (`hub_subscribe`, `policy_manage`, etc.).
+3. **Walk Through Remaining Semantic Polish (`wizard.semanticPolish`):**
+   - Present proposed merges or mode splits before rewriting non-trivial user prose.
 
 ### Step 3: Execute Approved Structural & Semantic Improvements
 

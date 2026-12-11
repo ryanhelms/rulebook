@@ -2726,13 +2726,33 @@ function upsertPolicy({
   env = process.env,
 }) {
   const dir = scope === 'global' ? globalPoliciesDir(env) : policiesDir(repoRoot);
+  // Write-time auto-deduplication of identical policy rules
+  const seenSigs = new Set();
+  const dedupedRules = [];
+  for (const r of Array.isArray(rules) ? rules : []) {
+    const normDec = (r && (normalizeDecision(r.decision) || r.decision)) || 'allow';
+    const sig = JSON.stringify({
+      kind: r?.kind,
+      pattern: r?.pattern,
+      host: r?.host,
+      protocol: r?.protocol,
+      name: r?.name,
+      paths: r?.paths,
+      decision: normDec,
+    });
+    if (seenSigs.has(sig)) continue;
+    seenSigs.add(sig);
+    dedupedRules.push(r);
+  }
+  const autoDeduplicated = Array.isArray(rules) ? rules.length - dedupedRules.length : 0;
+
   const doc = {
     version: POLICY_SCHEMA_VERSION,
     id: String(id || '').trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-'),
     description: String(description || ''),
     locked: Boolean(locked),
-    ...(Array.isArray(harnesses) && harnesses.length > 0 ? { harnesses } : {}),
-    rules,
+    ...(Array.isArray(harnesses) && harnesses.length > 0 ? { harnesses: [...new Set(harnesses)] } : {}),
+    rules: dedupedRules,
   };
   const check = validatePolicyDocument(doc, `${doc.id}.json`);
   if (!check.ok) return { ok: false, errors: check.errors, warnings: check.warnings };
@@ -2741,7 +2761,14 @@ function upsertPolicy({
   const file = path.join(dir, `${doc.id}.json`);
   const existed = fs.existsSync(file);
   fs.writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`, 'utf8');
-  return { ok: true, action: existed ? 'updated' : 'created', id: doc.id, file, policy: doc };
+  return {
+    ok: true,
+    action: existed ? 'updated' : 'created',
+    id: doc.id,
+    file,
+    policy: doc,
+    ...(autoDeduplicated > 0 ? { autoOptimized: [`Removed ${autoDeduplicated} duplicate policy rule(s) on write`] } : {}),
+  };
 }
 
 function removePolicy(id, { scope = 'project', repoRoot = null, env = process.env } = {}) {
@@ -3700,20 +3727,25 @@ function upsertRule(
   const relPath = normalizeRuleRelPath(name);
   const absPath = resolveInside(rulesDir(root), relPath);
 
+  const cleanPaths = Array.isArray(paths)
+    ? [...new Set(paths.map((p) => String(p).trim().replace(/^\.\//, '')).filter(Boolean))]
+    : [];
+  const cleanHarnesses = Array.isArray(harnesses) ? [...new Set(harnesses.map(String))] : [];
+
   const fmData = {};
   if (id !== undefined && id !== '') fmData.id = id;
   if (description !== undefined && description !== '') fmData.description = description;
   fmData.mode = mode;
-  if (Array.isArray(paths) && paths.length > 0) fmData.paths = paths;
-  if (Array.isArray(harnesses) && harnesses.length > 0) fmData.harnesses = harnesses;
+  if (cleanPaths.length > 0) fmData.paths = cleanPaths;
+  if (cleanHarnesses.length > 0) fmData.harnesses = cleanHarnesses;
   if (priority !== undefined && priority !== null) fmData.priority = priority;
   if (overrides !== undefined && overrides !== '') fmData.overrides = overrides;
   if (locked !== undefined) fmData.locked = Boolean(locked);
 
   const validation = validateRuleFrontmatter(fmData, `${RULES_DIR_NAME}/${relPath}`);
   const globErrors = [];
-  if (mode === 'glob' && Array.isArray(paths)) {
-    const analysis = analyzeClaudePaths(paths);
+  if (mode === 'glob' && cleanPaths.length > 0) {
+    const analysis = analyzeClaudePaths(cleanPaths);
     globErrors.push(...analysis.errors);
   }
   if (validation.errors.length > 0 || globErrors.length > 0) {
@@ -3729,7 +3761,7 @@ function upsertRule(
     keyOrder: ['id', 'description', 'mode', 'paths', 'harnesses', 'priority', 'overrides', 'locked'],
     alwaysQuoteKeys: new Set(['description', 'paths', 'overrides']),
   });
-  const cleanBody = String(body ?? '').replace(/\r\n/g, '\n').trim();
+  const cleanBody = String(body ?? '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trim();
   const content = `${fm}\n${cleanBody}\n`;
 
   fs.mkdirSync(path.dirname(absPath), { recursive: true });
@@ -3741,6 +3773,7 @@ function upsertRule(
     ok: syncResult ? syncResult.ok : true,
     action: existed ? 'updated' : 'created',
     relPath,
+    absPath,
     sourcePath: `${RULES_DIR_NAME}/${relPath}`,
     warnings: [...validation.warnings, ...(syncResult?.warnings ?? [])],
     errors: syncResult?.errors ?? [],

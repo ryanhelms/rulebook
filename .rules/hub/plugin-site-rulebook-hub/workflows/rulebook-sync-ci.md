@@ -2,6 +2,7 @@
 description: "Keep canonical .rules/ and ryanhelms/plugin-site-rulebook-hub projections synchronized"
 mode: always
 priority: 25
+overrides: "plugin-rulebook-hub/workflows/rulebook-sync-ci.md"
 ---
 
 # Canonical Rulebook Discipline
