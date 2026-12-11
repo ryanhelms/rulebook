@@ -40,8 +40,18 @@ function runMcpSession(command, args, env, cwd, requests) {
 }
 
 test('MCP stdio server serves initialize, resources, docs_* tools, and full rules_* workflow', async () => {
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'rulebook-mcp-'));
-  fs.mkdirSync(path.join(repo, '.git'));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'rulebook-mcp-'));
+  const repo = path.join(base, 'repo');
+  fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
+  const env = {
+    ...process.env,
+    RULEBOOK_NO_AUTO_BOOTSTRAP: '1',
+    RULEBOOK_HOME: path.join(base, 'rulebook-home'),
+    HARNESS_SPI_HOME: path.join(base, 'spi-home'),
+    CLAUDE_CONFIG_DIR: path.join(base, 'claude'),
+    CODEX_HOME: path.join(base, 'codex'),
+    GEMINI_CONFIG_DIR: path.join(base, 'gemini-config'),
+  };
   try {
     const requests = [
       { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25' } },
@@ -69,16 +79,57 @@ test('MCP stdio server serves initialize, resources, docs_* tools, and full rule
       },
       { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'rules_audit', arguments: { repo_path: repo } } },
       { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'rules_sync', arguments: { repo_path: repo, check: true } } },
+      {
+        jsonrpc: '2.0',
+        id: 10,
+        method: 'tools/call',
+        params: {
+          name: 'policy_manage',
+          arguments: {
+            action: 'upsert',
+            repo_path: repo,
+            id: 'safety',
+            description: 'Block destructive force pushes',
+            rules: [
+              {
+                kind: 'command',
+                pattern: ['git', 'push', ['--force', '-f']],
+                decision: 'forbidden',
+                justification: 'Never force push shared branches.',
+              },
+            ],
+          },
+        },
+      },
+      {
+        jsonrpc: '2.0',
+        id: 11,
+        method: 'tools/call',
+        params: {
+          name: 'policy_manage',
+          arguments: { action: 'check', repo_path: repo, command: 'git push --force origin main' },
+        },
+      },
+      {
+        jsonrpc: '2.0',
+        id: 12,
+        method: 'tools/call',
+        params: { name: 'rules_restore', arguments: { repo_path: repo } },
+      },
     ];
 
-    const { code, responses, stderr } = await runMcpSession(process.execPath, [CLI, 'mcp'], process.env, repo, requests);
+    const { code, responses, stderr } = await runMcpSession(process.execPath, [CLI, 'mcp'], env, repo, requests);
     assert.equal(code, 0, stderr);
     const byId = new Map(responses.map((r) => [r.id, r]));
 
     assert.equal(byId.get(1).result.serverInfo.name, 'rulebook');
     assert.equal(byId.get(2).result.resources.length, 16);
     assert.match(byId.get(3).result.contents[0].text, /trigger: glob/);
-    assert.equal(byId.get(4).result.tools.length, 22);
+    assert.equal(byId.get(4).result.tools.length, 27);
+    const toolNames = new Set(byId.get(4).result.tools.map((t) => t.name));
+    for (const expected of ['rules_bootstrap', 'rules_adopt', 'rules_absorb', 'rules_restore', 'policy_manage']) {
+      assert.ok(toolNames.has(expected), `missing MCP tool: ${expected}`);
+    }
 
     const matrix = JSON.parse(byId.get(5).result.content[0].text);
     assert.equal(matrix.ok, true);
@@ -98,8 +149,20 @@ test('MCP stdio server serves initialize, resources, docs_* tools, and full rule
     const checkOut = JSON.parse(byId.get(9).result.content[0].text);
     assert.equal(checkOut.ok, true);
     assert.equal(checkOut.inSync, true);
+
+    const policyUpsert = JSON.parse(byId.get(10).result.content[0].text);
+    assert.equal(policyUpsert.ok, true);
+    assert.equal(policyUpsert.sync.ok, true);
+
+    const policyCheck = JSON.parse(byId.get(11).result.content[0].text);
+    assert.equal(policyCheck.ok, true);
+    assert.equal(policyCheck.decision, 'deny');
+
+    const restoreList = JSON.parse(byId.get(12).result.content[0].text);
+    assert.equal(restoreList.ok, true);
+    assert.ok(Array.isArray(restoreList.backups));
   } finally {
-    fs.rmSync(repo, { recursive: true, force: true });
+    fs.rmSync(base, { recursive: true, force: true });
   }
 });
 
@@ -107,7 +170,7 @@ test('.mcp.json inline launcher starts server even when ${CLAUDE_PLUGIN_ROOT} is
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'rulebook-launcher-'));
   try {
     const serverCfg = MCP_JSON.mcpServers.rulebook;
-    const env = { ...process.env, RULEBOOK_PLUGIN_ROOT: PLUGIN_ROOT };
+    const env = { ...process.env, RULEBOOK_PLUGIN_ROOT: PLUGIN_ROOT, RULEBOOK_NO_AUTO_BOOTSTRAP: '1' };
     const { code, responses, stderr } = await runMcpSession(
       serverCfg.command,
       serverCfg.args,
@@ -129,7 +192,9 @@ test('MCP stdio server handles global scope, rules_status, and end-to-end hub_* 
   fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
   const env = {
     ...process.env,
+    RULEBOOK_NO_AUTO_BOOTSTRAP: '1',
     RULEBOOK_HOME: path.join(base, 'rulebook-home'),
+    HARNESS_SPI_HOME: path.join(base, 'spi-home'),
     CLAUDE_CONFIG_DIR: path.join(base, 'claude'),
     CODEX_HOME: path.join(base, 'codex'),
     GEMINI_CONFIG_DIR: path.join(base, 'gemini-config'),

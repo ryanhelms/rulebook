@@ -5,8 +5,8 @@ description: Manage user-level cross-harness rules under ~/.config/rulebook/ and
 status: stable
 tags: [global, migration, brownfield, cursor, execpolicy]
 generated:
-  by: rulebook/0.3.0
-  at: "2026-12-10T23:30:00Z"
+  by: rulebook/0.4.0
+  at: "2026-12-11T10:48:00Z"
 stale_after: "2027-06-10T00:00:00Z"
 ---
 
@@ -16,7 +16,9 @@ Rulebook supports both **user-level global rules** applied across every reposito
 
 ## Global Scope (`~/.config/rulebook/`)
 
-Global canonical rules live in `~/.config/rulebook/rules/` (relocatable via `RULEBOOK_HOME`, or `$XDG_CONFIG_HOME/rulebook`) and store state in `~/.config/rulebook/config.json`, `.manifest.json`, and `hub-lock.json`.
+Global canonical rules live in `~/.config/rulebook/rules/` and canonical executable policies live in `~/.config/rulebook/policies/` (relocatable via `RULEBOOK_HOME`, or `$XDG_CONFIG_HOME/rulebook`), with timestamped backups stored in `~/.config/rulebook/backups/`.
+
+Run `rulebook adopt --global` (dry-run preview) and `rulebook bootstrap --global` (idempotent apply) to back up existing global harness files (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.codex/rules/*.rules`, Cursor/Copilot/Windsurf), consolidate them into canonical storage, register contract-scoped Harness SPI `harness-discovery@1` subscriptions and `policy-guard@1`, and project across every detected harness. Use `rulebook restore <backup-id> --global` to roll back cleanly at any time.
 
 ### Global Projection Targets
 

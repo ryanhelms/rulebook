@@ -519,7 +519,7 @@ export async function runCheck(repoRoot = REPO_ROOT, { skipTest = false, env = p
     if (!cfg?.command) continue;
     const cmd = expandPluginRoot(cfg.command, repoRoot);
     const args = (cfg.args ?? []).map((a) => expandPluginRoot(a, repoRoot));
-    const res = await smokeTestMcpServer(cmd, args, { ...env, [meta.pluginRootEnvVar]: repoRoot }, repoRoot);
+    const res = await smokeTestMcpServer(cmd, args, { ...env, RULEBOOK_NO_AUTO_BOOTSTRAP: '1', [meta.pluginRootEnvVar]: repoRoot }, repoRoot);
     const rootOk = !res.pluginRoot || path.resolve(res.pluginRoot) === path.resolve(repoRoot);
     checks.push({
       name: `mcp-direct:${serverName}`,
@@ -537,7 +537,7 @@ export async function runCheck(repoRoot = REPO_ROOT, { skipTest = false, env = p
     const res = await smokeTestMcpServer(
       cfg.command,
       cfg.args ?? [],
-      { ...env, [meta.pluginRootEnvVar]: repoRoot },
+      { ...env, RULEBOOK_NO_AUTO_BOOTSTRAP: '1', [meta.pluginRootEnvVar]: repoRoot },
       repoRoot,
     );
     const rootOk = !res.pluginRoot || path.resolve(res.pluginRoot) === path.resolve(repoRoot);

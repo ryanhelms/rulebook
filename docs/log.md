@@ -1,5 +1,9 @@
 # Documentation Log
 
+## 2026-12-11
+
+- Released `0.4.0`: added 6-harness adapters (`claude`, `codex`, `antigravity`, `cursor`, `copilot`, `windsurf`) bundled in offline `.rules/sync.mjs`, full-parity canonical executable Policies (`.rules/policies/*.json` & `~/.config/rulebook/policies/*.json` compiling to Codex Starlark `.rules`, non-destructive Claude `settings.json` managed permissions, and deterministic `PreToolUse` hooks with compound shell splitting — verified against live `codex execpolicy check`), idempotent manual + automatic post-install `bootstrap`/`adopt`/`absorb`/`restore` with timestamped backups, `autoInit` safety guardrails, runtime auto-absorb + user notifications, `locked: true` tamper refusal, zero-coupling Harness SPI v0.1 integration (`capabilities.json`, `lib/spi-port.mjs`, `scripts/spi-policy-guard.mjs` consuming `harness-discovery@1` and providing `policy-guard@1` certified 6/6 against `https://harness-spi.helms.ai`), and 27 MCP tools.
+
 ## 2026-12-10
 
 - Released `0.3.0` with 1-to-many ordered hub subscriptions (`hubs[]` in project & global config v3), hub-to-hub inheritance (`rulebook-hub.json` v2 `extends` & `requiredPacks`), cross-hub pack extends (`<parent-hub>:<pack>`), origin-hub materialization with diamond deduplication and transitive remote caching, strict `locked: true` policy locks, `rules_explain` + `budgetByOrigin` provenance, explicit v1/v2-to-v3 `config migrate` / `rules_migrate_config`, 22 MCP tools, and dogfooded v3 `.rules/` migration on `ryanhelms/rulebook`.

@@ -1,9 +1,9 @@
 {
   "name": "rulebook",
   "displayName": "Rulebook",
-  "version": "0.3.0",
-  "headline": "Author agent rules once, compile everywhere",
-  "summary": "Zero-dependency canonical rules manager, centralized hub engine, and provider reference MCP server for Claude Code, OpenAI Codex, and Google Antigravity.",
+  "version": "0.4.0",
+  "headline": "Author agent rules & policies once, compile across 6 harnesses",
+  "summary": "Zero-dependency canonical rules, executable security policies, centralized hub engine, Harness SPI IoC consumer/provider, and provider reference MCP server for Claude Code, OpenAI Codex, Google Antigravity, Cursor, GitHub Copilot, and Windsurf.",
   "marketplace": "ryanhelms/marketplace",
   "marketplaceAlias": "ryanhelms",
   "repository": "https://github.com/ryanhelms/rulebook",
@@ -63,7 +63,7 @@
     {
       "kind": "mcp",
       "name": "rulebook",
-      "summary": "Zero-dependency stdio MCP server exposing 22 tools (docs_*, rules_*, hub_*) and 16 bundled provider reference resources."
+      "summary": "Zero-dependency stdio MCP server exposing 27 tools (docs_*, rules_*, hub_*, policy_manage, rules_bootstrap/adopt/absorb/restore) and 16 bundled provider reference resources."
     }
   ],
   "quickstart": [
@@ -81,6 +81,11 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.4.0",
+      "date": "2026-12-11",
+      "summary": "Canonical 6-harness adapters (Claude, Codex, Antigravity, Cursor, Copilot, Windsurf), full-parity executable Policies layer (.rules/policies/*.json compiling to Codex Starlark .rules, non-destructive Claude settings.json, and deterministic PreToolUse hooks with compound shell splitting), idempotent bootstrap/adopt/absorb/restore with timestamped backups and autoInit guardrails, zero-coupling Harness SPI v0.1 integration (consumes harness-discovery@1 + provides policy-guard@1, certified 6/6 against https://harness-spi.helms.ai TCK), and 27 MCP tools."
+    },
     {
       "version": "0.3.0",
       "date": "2026-12-10",

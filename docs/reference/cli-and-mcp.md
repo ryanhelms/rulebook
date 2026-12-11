@@ -1,12 +1,12 @@
 ---
 type: Reference
 title: CLI & MCP Reference
-description: Complete catalog of Rulebook's 22 zero-dependency stdio MCP tools, 16 bundled provider reference resources, CLI commands, and environment variables.
+description: Complete catalog of Rulebook's 27 zero-dependency stdio MCP tools, 16 bundled provider reference resources, CLI commands, and environment variables.
 status: stable
-tags: [reference, cli, mcp, tools, resources, env]
+tags: [reference, cli, mcp, tools, resources, env, spi, policies]
 generated:
-  by: rulebook/0.3.0
-  at: "2026-12-10T23:30:00Z"
+  by: rulebook/0.4.0
+  at: "2026-12-11T10:48:00Z"
 stale_after: "2027-06-10T00:00:00Z"
 ---
 
@@ -34,10 +34,15 @@ Served via `resources/list` and `resources/read` (`mimeType: text/markdown`) fro
 - **OpenAI Codex (5):** `rulebook://docs/codex/{agents-md,modular-and-skills,execpolicy-rules,budgets-and-limits,plugins}`
 - **Google Antigravity (5):** `rulebook://docs/antigravity/{rules-discovery,modular-rules,manifests-and-includes,budgets-and-limits,plugins}`
 
-## Rule, Provenance & Migration Tools (11)
+## Rule, Provenance, Bootstrap, Policy & Migration Tools (16)
 
 | MCP Tool | CLI Command | Key Arguments & Behavior |
 | :--- | :--- | :--- |
+| `rules_bootstrap` | `bootstrap [--global \| --repo <dir>] [--auto] [--dry-run]` | Idempotently initialize/absorb global & project rules using any Harness SPI `harness-discovery@1` provider (or built-in fallback), register neutral contract subscriptions + `policy-guard@1`, and enforce `autoInit` safety guardrails |
+| `rules_adopt` | `adopt [--global \| --repo <dir>] [--apply]` | Idempotently discover, backup, deduplicate, and consolidate unmanaged native harness instructions, modular rules, and `.codex/rules/*.rules` policies |
+| `rules_absorb` | `absorb [--global \| --repo <dir>] [--from-spi-event] [--dry-run]` | Auto-absorb direct native harness edits back into canonical rules/policies, notify the user, re-project all active harnesses, and refuse tampered `locked: true` hub rules |
+| `rules_restore` | `restore [<backup-id>] [--global \| --repo <dir>]` | List timestamped pre-adoption/pre-absorption backup snapshots or restore a snapshot back to its original native paths |
+| `policy_manage` | `policy <list\|upsert\|remove\|import\|check> [--global \| --repo <dir>]` | Manage canonical executable security policies (`.rules/policies/*.json`), import Starlark `.rules`, compile across Codex/Claude/hooks, and evaluate commands or URLs |
 | `rules_status` | `status [--repo <dir>]` | Inspect `pluginVersion`, `pluginRoot`, project + global initialization/sync/multi-hub state, `budgetByOrigin`, and registered hubs |
 | `rules_init` | `init [--global \| --repo <dir>] [--harnesses ...] [--agents-md-mode generated\|managed-section] [--embed-sync] [--dry-run] [--force]` | Initialize `.rules/` (project, v3) or `~/.config/rulebook/` (global, v3), write starter `core.md` if empty, optionally embed `.rules/sync.mjs`, and compile projections |
 | `rules_list` | `list [--global \| --repo <dir>]` | List all canonical rules (local + pulled hub) with `mode`, `description`, `paths`, `overrides`, `harnesses`, `priority`, metrics, and projected targets |
