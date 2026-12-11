@@ -1,12 +1,12 @@
 ---
 type: Reference
 title: CLI & MCP Reference
-description: Complete catalog of Rulebook's 34 zero-dependency stdio MCP tools, 17 MCP resources (including the SEP-1865 Network Dashboard UI), CLI commands, and environment variables.
+description: Complete catalog of Rulebook's 35 zero-dependency stdio MCP tools, 17 MCP resources (including the SEP-1865 Network Dashboard UI), CLI commands, and environment variables.
 status: stable
-tags: [reference, cli, mcp, tools, resources, dashboard, mcp-apps, env, spi, policies, optimize]
+tags: [reference, cli, mcp, tools, resources, dashboard, mcp-apps, sse, env, spi, policies, optimize]
 generated:
   by: rulebook/0.7.0
-  at: "2026-12-11T22:25:00Z"
+  at: "2026-12-11T23:10:00Z"
 stale_after: "2027-06-11T00:00:00Z"
 ---
 
@@ -68,11 +68,12 @@ Served via `resources/list` and `resources/read`:
 | `hub_subscribe` | `hub subscribe [--global \| --repo <dir>] [--hub <n>] [--hub-path <dir>] [--remote <uri>] [--transport <id>] [--packs a,b] [--include <r>...] [--exclude <r>...] [--ref <ref>] [--replace] [--before <h> \| --after <h> \| --position <n>] [--no-pull] [--force] [--fetch]` / `hub unsubscribe <name>` / `hub reorder <h1,h2,...>` | MCP `action: "subscribe" \| "unsubscribe" \| "reorder"` to manage 1-to-many ordered hub subscriptions (streaming remote hubs directly into `.rules/hub/<origin-hub>/` without local git clones), write `hub-lock.json` v2, and sync projections |
 | `hub_sync` | `hub sync\|check [--global \| --repo <dir>] [--check] [--fetch] [--force]` / `hub push [--hub <n>] [--dry-run]` | Resolve the multi-hub + inheritance DAG, materialize subscribed `rules/` and `policies/` into `hub/<origin-hub>/` with SHA-256 tamper protection, compile projections, or push committed local hub updates to GitHub (`push: true`) |
 
-## Optimization, Visual Network Dashboard & Harness Wizard Tools (7)
+## Optimization, Visual Network Dashboard & Harness Wizard Tools (8)
 
 | MCP Tool | CLI Command | Key Arguments & Behavior |
 | :--- | :--- | :--- |
-| `rulebook_open_dashboard` | `dashboard [--port <n>] [--tab network\|hubs\|rules\|workspaces] [--hub <name>] [--no-open] [--json]` | Open the interactive **Rulebook Network Dashboard** (`ui://rulebook/dashboard.html` SEP-1865 MCP App in Antigravity side-pane & **Plugins > Rulebook** sidebar, plus live local `http://127.0.0.1` browser view for Claude Code, Codex, and CLI) visualizing all hubs, packs, inheritance edges, canonical rules, executable policies, workspaces, and harness projections |
+| `rulebook_open_dashboard` | `dashboard [--port <n>] [--tab network\|hubs\|rules\|workspaces] [--hub <name>] [--no-open] [--json]` | Open the interactive **Rulebook Network Dashboard** (`ui://rulebook/dashboard.html` SEP-1865 MCP App in Antigravity side-pane & **Plugins > Rulebook** sidebar, plus live local `http://127.0.0.1` browser view with automatic `GET /api/events` SSE streaming for Claude Code, Codex, and CLI) visualizing all hubs, packs, inheritance edges, canonical rules, executable policies, workspaces, and harness projections |
+| `rulebook_dashboard_watch` | *(SEP-1865 app-only)* | App-only (`visibility: ["app"]`) OS `fs.watch` live-update stream for the embedded SEP-1865 Studio (`since_revision`, `timeout_ms`); wakes automatically with a fresh snapshot whenever any Rulebook config, hub, pack, rule, policy, or projection file changes on disk |
 | `optimize` | `optimize [--global] [--repo <r>...] [--directory <d>...] [--hub <h>...] [--staged] [--check]` | Unified wizard analyzer across `rules`, `storage`, `hubs`, and `policies`; automatically consults `~/.config/rulebook/registry.json`, defaults to `cwd`, supports 1..N `repos` (paths or logical names) and recursive `directories`, and returns a 0–100 scorecard, token/byte savings, Quick Wins, structural choices, and semantic review packets |
 | `optimize_rules` | `optimize rules [--global] [--repo <r>...] [--directory <d>...]` | Detect cross-scope (`global` ↔ `project`) & intra-scope exact duplicates, shared `# Heading` section double-loading, near-duplicates, no-op hub overrides, dead/over-broad globs, oversized `always` rules, weak `on-demand` descriptions, and BOM/CRLF drift |
 | `optimize_rule_storage` | `optimize storage [--global] [--repo <r>...] [--directory <d>...] [--keep-backups <n>] [--max-age-days <d>]` | Prune old backup snapshots, orphaned remote git hub clones (`cache/`), untracked `rules/hub/` files, stale `.manifest.json` entries, outdated embedded `.rules/sync.mjs`, incomplete `.rules/.gitignore`, legacy v1/v2 configs, unmanaged native files, and `config.harnesses` vs `harness-discovery@1` drift |

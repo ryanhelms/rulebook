@@ -42,10 +42,11 @@ export interface LightReading<TWord extends string = string> {
   readonly word: TWord;
 }
 
-/** `network`: busy while a request is in flight, error when the last one failed, live otherwise. */
+/** `network`: busy while a request is in flight, error when the last one failed, warn while reconnecting, live otherwise. */
 export function readNetworkLink(state: DashboardUiState): LightReading<NetworkLinkWord> {
   if (state.loading || state.busyAction !== null) return { state: "busy", word: "busy" };
   if (state.error !== null || state.snapshot === null) return { state: "fail", word: "error" };
+  if (state.liveLink === "reconnecting") return { state: "warn", word: "reconnecting" };
   return { state: "live", word: "live" };
 }
 

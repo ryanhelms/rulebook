@@ -234,3 +234,27 @@ test('rulebook Mod Bash guard blocks git commit --no-verify / -n and synced exec
   const allowedCommit = await $.tool.call({ tool: 'Bash', command: 'git commit -m "feat: normal verified commit"' } as never)
   expect('deny' in allowedCommit).toBe(false)
 })
+
+test('rulebook Mod auto-refreshes network state after Write or Edit on Rulebook files', async ($, on) => {
+  let dashboardCalls = 0
+  on('ui.status', () => ({ value: undefined }))
+  on('mcp.connect', () => ({ value: { isConnected: true, server: 'plugin:rulebook:rulebook', message: 'ok' } }))
+  on('mcp.call', (_, e) => {
+    if (e.tool === 'rulebook_open_dashboard') dashboardCalls += 1
+    return {
+      value: {
+        isError: false,
+        content: [{ type: 'text' as const, text: 'ok' }],
+        structuredContent: SAMPLE_DASHBOARD_PAYLOAD,
+      },
+    }
+  })
+  on('tool.call', () => ({ result: { ok: true } }) as never)
+  mock.store(on)
+
+  await $.tool.call({ tool: 'Write', file_path: '/Users/me/repo/src/index.ts', content: 'export const x = 1' } as never)
+  expect(dashboardCalls).toBe(0)
+
+  await $.tool.call({ tool: 'Edit', file_path: '/Users/me/repo/.rules/core.md', old_string: 'a', new_string: 'b' } as never)
+  expect(dashboardCalls).toBe(1)
+})
