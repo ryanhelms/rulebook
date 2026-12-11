@@ -78,7 +78,7 @@
     {
       "kind": "mcp",
       "name": "rulebook",
-      "summary": "Zero-dependency stdio MCP server exposing 34 tools (rulebook_open_dashboard, docs_*, rules_*, hub_*, optimize*, policy_manage, rules_bootstrap/adopt/absorb/restore), SEP-1865 Network Dashboard UI, and 16 bundled provider reference resources."
+      "summary": "Zero-dependency stdio MCP server exposing 35 tools (rulebook_open_dashboard, rulebook_dashboard_watch, docs_*, rules_*, hub_*, optimize*, policy_manage, rules_bootstrap/adopt/absorb/restore), SEP-1865 Network Dashboard UI with live SSE & fs.watch updates, and 16 bundled provider reference resources."
     }
   ],
   "quickstart": [
@@ -88,7 +88,7 @@
     },
     {
       "title": "Subscribe to a shared rulebook hub pack",
-      "command": "node scripts/rulebook.mjs hub subscribe --hub plugin-site-rulebook-hub --remote https://github.com/ryanhelms/plugin-site-rulebook-hub.git --packs plugin-full"
+      "command": "node scripts/rulebook.mjs hub subscribe --hub rulebook-global-hub --remote github:ryanhelms/rulebook-global-hub --packs plugin-full"
     },
     {
       "title": "Verify zero drift and harness budgets in CI",
@@ -99,7 +99,7 @@
     {
       "version": "0.7.0",
       "date": "2026-12-11",
-      "summary": "Unified single-plugin Antigravity SEP-1865 Studio + Claude Code Mod (hooks/register.tsx /rulebook, /rb-sync, /rb-optimize, /rb-dashboard, interactive terminal/desktop Pane, AbovePrompt Quick Win band, and sandbox-safe Bash policy guard) + Codex + Cursor + rulebook-curator specialist agent, alongside the Rulebook Network Dashboard, 6-tool Optimization & Hygiene Suite, cloneless multi-provider hub streaming (GitHub, Gist, GitLab, SSH, Google Drive, S3, Cloudflare R2, HTTPS), personal & team hub executable policies, and machine registry (34 MCP tools)."
+      "summary": "Unified single-plugin Antigravity SEP-1865 Studio + Claude Code Mod (hooks/register.tsx /rulebook, /rb-sync, /rb-optimize, /rb-dashboard, interactive terminal/desktop Pane, AbovePrompt Quick Win band, and sandbox-safe Bash policy guard) + Codex + Cursor + rulebook-curator specialist agent, alongside the Helms Rulebook Network Dashboard with real-time SSE & SEP-1865 fs.watch auto-updates, 6-tool Optimization & Hygiene Suite, cloneless multi-provider hub streaming (GitHub, Gist, GitLab, SSH, Google Drive, S3, Cloudflare R2, HTTPS), personal & team hub executable policies, and machine registry (35 MCP tools)."
     },
     {
       "version": "0.6.0",

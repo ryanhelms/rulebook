@@ -9,7 +9,10 @@ export type ThemeId = "dark" | "light";
 export type StatusLightState = "idle" | "ok" | "warn" | "fail" | "busy" | "live";
 
 /** The word printed beside the network light. */
-export type NetworkLinkWord = "live" | "busy" | "error";
+export type NetworkLinkWord = "live" | "reconnecting" | "busy" | "error";
+
+/** Real-time transport health of the SSE (`/api/events`) or SEP-1865 (`rulebook_dashboard_watch`) stream. */
+export type LiveLinkState = "connecting" | "live" | "reconnecting";
 
 /** One of the four views. `number` and `label` print as a code comment: `01 // topology`. */
 export interface DashboardViewDescriptor {
@@ -239,6 +242,7 @@ export interface OptimizationSummaryView {
 
 export interface DashboardSnapshot {
   readonly ok: boolean;
+  readonly revision?: string | undefined;
   readonly generatedAt: string;
   readonly initialView?: {
     readonly tab?: DashboardTabId | undefined;
@@ -297,6 +301,32 @@ export function parseStandaloneActionResult(value: unknown): StandaloneActionRes
   };
 }
 
+/** Wire contract for both Browser SSE `event: snapshot` and SEP-1865 `rulebook_dashboard_watch`. */
+export interface LiveWatchEventPayload {
+  readonly changed: boolean;
+  readonly revision: string | null;
+  readonly changedFile: string | null;
+  readonly changedScope: string | null;
+  readonly snapshot: DashboardSnapshot | null;
+}
+
+export function parseLiveWatchEvent(value: unknown): LiveWatchEventPayload | null {
+  if (!isRecord(value)) return null;
+  const revision = typeof value["revision"] === "string" ? value["revision"] : null;
+  const changedFile = typeof value["changedFile"] === "string" ? value["changedFile"] : null;
+  const changedScope = typeof value["changedScope"] === "string" ? value["changedScope"] : null;
+  const rawSnap = value["snapshot"];
+  const snapshot = isDashboardSnapshot(rawSnap) ? rawSnap : null;
+  const changed = typeof value["changed"] === "boolean" ? value["changed"] : snapshot !== null;
+  return {
+    changed,
+    revision: revision ?? snapshot?.revision ?? null,
+    changedFile,
+    changedScope,
+    snapshot,
+  };
+}
+
 export interface HostSurfaceCapabilities {
   readonly isMcpApp: boolean;
   readonly canCallTools: boolean;
@@ -322,6 +352,8 @@ export interface ThemeWipeOrigin {
 export interface DashboardUiState {
   readonly loading: boolean;
   readonly busyAction: string | null;
+  readonly liveLink: LiveLinkState;
+  readonly livePulseSeq: number;
   readonly theme: ThemeId;
   readonly tab: DashboardTabId;
   readonly graphDetail: GraphDetailLevel;

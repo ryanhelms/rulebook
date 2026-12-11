@@ -7,7 +7,12 @@
 import { App, applyDocumentTheme } from "@modelcontextprotocol/ext-apps";
 
 import { renderDashboardShellTemplate } from "./templates.ts";
-import { DASHBOARD_VIEWS, isDashboardSnapshot, parseStandaloneActionResult } from "./types.ts";
+import {
+  DASHBOARD_VIEWS,
+  isDashboardSnapshot,
+  parseLiveWatchEvent,
+  parseStandaloneActionResult,
+} from "./types.ts";
 import type {
   DashboardActions,
   DashboardUiState,
@@ -52,6 +57,8 @@ function storeTheme(theme: ThemeId): void {
 let uiState: DashboardUiState = {
   loading: true,
   busyAction: null,
+  liveLink: "connecting",
+  livePulseSeq: 0,
   theme: readStoredTheme() ?? "dark",
   tab: "network",
   graphDetail: "macro",
@@ -151,16 +158,22 @@ function applyTheme(theme: ThemeId, origin: ThemeWipeOrigin | null): void {
 // ---- data ---------------------------------------------------------------------------------------
 
 let hasLoadedOnce = false;
+let currentRevision: string | null = null;
 
-function applyIncomingSnapshot(raw: unknown, applyInitialView: boolean, event?: string): boolean {
+function applyIncomingSnapshot(raw: unknown, applyInitialView: boolean, event?: string, isLivePush = false): boolean {
   if (!isDashboardSnapshot(raw)) return false;
+  if (typeof raw.revision === "string" && raw.revision.length > 0) {
+    currentRevision = raw.revision;
+  }
   const init = raw.initialView;
   const hubCount = raw.metrics.hubCount;
   const loadedEvent = `${hasLoadedOnce ? "refreshed" : "loaded"} ${hubCount} ${hubCount === 1 ? "hub" : "hubs"}`;
   hasLoadedOnce = true;
   setState({
     loading: false,
-    busyAction: null,
+    busyAction: isLivePush ? uiState.busyAction : null,
+    liveLink: "live",
+    livePulseSeq: isLivePush ? uiState.livePulseSeq + 1 : uiState.livePulseSeq,
     error: null,
     snapshot: raw,
     lastEvent: event ?? loadedEvent,
@@ -373,12 +386,115 @@ const actions: DashboardActions = {
   },
 };
 
+// ---- live streams: Browser SSE (`/api/events`) + SEP-1865 MCP App (`rulebook_dashboard_watch`) ----
+
+let activeSse: EventSource | null = null;
+let mcpWatchActive = false;
+
+function startStandaloneSseStream(): void {
+  if (activeSse !== null || typeof window.EventSource !== "function") return;
+  const url = currentRevision ? `/api/events?since=${encodeURIComponent(currentRevision)}` : "/api/events";
+  const source = new window.EventSource(url);
+  activeSse = source;
+
+  source.addEventListener("open", () => {
+    if (uiState.liveLink !== "live") setState({ liveLink: "live" });
+  });
+
+  source.addEventListener("ready", (ev) => {
+    try {
+      const parsed: unknown = JSON.parse((ev as MessageEvent<string>).data);
+      if (typeof parsed === "object" && parsed !== null && "revision" in parsed) {
+        const rev = (parsed as { readonly revision?: unknown }).revision;
+        if (typeof rev === "string" && currentRevision === null) currentRevision = rev;
+      }
+    } catch {
+      // ignore malformed greeting
+    }
+    if (uiState.liveLink !== "live") setState({ liveLink: "live" });
+  });
+
+  source.addEventListener("snapshot", (ev) => {
+    try {
+      const parsed = parseLiveWatchEvent(JSON.parse((ev as MessageEvent<string>).data));
+      if (!parsed || parsed.snapshot === null) return;
+      if (parsed.revision && parsed.revision === currentRevision) return;
+      const label = parsed.changedFile ? `live: ${parsed.changedFile}` : "live update";
+      applyIncomingSnapshot(parsed.snapshot, false, label, true);
+    } catch {
+      // ignore malformed SSE frame
+    }
+  });
+
+  source.addEventListener("error", () => {
+    if (uiState.liveLink !== "reconnecting") {
+      setState({ liveLink: "reconnecting" });
+    }
+  });
+}
+
+function waitForVisibleTab(): Promise<void> {
+  if (document.visibilityState !== "hidden") return Promise.resolve();
+  return new Promise((resolve) => {
+    const onVisible = (): void => {
+      if (document.visibilityState !== "hidden") {
+        document.removeEventListener("visibilitychange", onVisible);
+        resolve();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+  });
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
+function startMcpLiveWatchLoop(): void {
+  if (mcpWatchActive || !hostCaps.isMcpApp || !hostCaps.canCallTools) return;
+  mcpWatchActive = true;
+
+  void (async () => {
+    while (mcpWatchActive && hostCaps.isMcpApp && hostCaps.canCallTools) {
+      await waitForVisibleTab();
+      try {
+        const res = await app.callServerTool({
+          name: "rulebook_dashboard_watch",
+          arguments: {
+            ...(currentRevision ? { since_revision: currentRevision } : {}),
+            timeout_ms: 25000,
+          },
+        });
+        if (res.isError) {
+          if (uiState.liveLink !== "reconnecting") setState({ liveLink: "reconnecting" });
+          await sleepMs(3000);
+          continue;
+        }
+        const parsed = parseLiveWatchEvent(res.structuredContent);
+        if (parsed?.changed && parsed.snapshot !== null) {
+          const label = parsed.changedFile ? `live: ${parsed.changedFile}` : "live update";
+          applyIncomingSnapshot(parsed.snapshot, false, label, true);
+        } else {
+          if (parsed?.revision) currentRevision = parsed.revision;
+          if (uiState.liveLink !== "live") setState({ liveLink: "live" });
+        }
+      } catch {
+        if (uiState.liveLink !== "reconnecting") setState({ liveLink: "reconnecting" });
+        await sleepMs(2500);
+      }
+    }
+  })();
+}
+
 async function boot(): Promise<void> {
   applyDocumentTheme(uiState.theme);
   renderDashboardShellTemplate(rootEl, uiState, hostCaps, actions);
 
   if (!isEmbeddedIframe) {
     await fetchStandaloneSnapshot(true);
+    startStandaloneSseStream();
     return;
   }
 
@@ -418,11 +534,13 @@ async function boot(): Promise<void> {
       if (!receivedResult && !uiState.snapshot && hostCaps.canCallTools) {
         actions.refresh();
       }
+      startMcpLiveWatchLoop();
     }, 180);
   } catch {
     // Fallback to local HTTP API if running inside a non-MCP iframe wrapper
     hostCaps = { ...hostCaps, isMcpApp: false, canOpenLinks: true, canOpenSidePaneFile: false };
     await fetchStandaloneSnapshot(true);
+    startStandaloneSseStream();
   }
 }
 

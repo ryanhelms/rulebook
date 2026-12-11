@@ -166,6 +166,7 @@ class StudioShell {
   private lastTab: DashboardTabId | null = null;
   private hadSnapshot = false;
   private wasBusy = false;
+  private lastLivePulseSeq = 0;
   private wasInspectorOpen = false;
   private shownEvent: string | null = null;
   private expandedSeen: ReadonlySet<string> = new Set<string>();
@@ -252,10 +253,12 @@ class StudioShell {
     if (themeWord.textContent !== state.theme) themeWord.textContent = state.theme;
     this.themeButton.setAttribute("aria-label", `Theme: ${state.theme}. Switch to ${state.theme === "dark" ? "light" : "dark"}.`);
 
-    // A signal runs along the bar's rail once, each time an action starts. The node pings while it runs.
+    // A signal runs along the bar's rail once on an action start OR when a live filesystem update lands.
     const busy = state.busyAction !== null;
+    const liveArrived = state.livePulseSeq !== this.lastLivePulseSeq;
+    this.lastLivePulseSeq = state.livePulseSeq;
     this.top.dataset["busy"] = busy ? "true" : "false";
-    if (busy && !this.wasBusy) {
+    if ((busy && !this.wasBusy) || liveArrived) {
       this.top.classList.remove("is-run");
       void this.top.offsetWidth;
       this.top.classList.add("is-run");
