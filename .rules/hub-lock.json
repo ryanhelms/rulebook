@@ -3,14 +3,14 @@
   "resolvedOrder": [
     "plugin-site-rulebook-hub"
   ],
-  "pulledAt": "2026-12-10T22:28:54.012Z",
+  "pulledAt": "2026-12-11T11:39:12.718Z",
   "hubs": {
     "plugin-site-rulebook-hub": {
       "direct": true,
       "via": [],
       "parents": [],
       "remote": "https://github.com/ryanhelms/plugin-site-rulebook-hub.git",
-      "commit": "69e07dddc1e79b0305db92901bf5a5d9f57cd668",
+      "commit": "22d9511734389b8eb12262b517737d44e02c61ea",
       "packs": [
         "plugin-full"
       ],
@@ -51,7 +51,7 @@
     "hub/plugin-site-rulebook-hub/stacks/helms-console-ui.md": {
       "hub": "plugin-site-rulebook-hub",
       "source": "rules/stacks/helms-console-ui.md",
-      "sha256": "a422a97976ab0c9c936a2bec422141ad5a09f320a92266b6143250136d0ca178",
+      "sha256": "24e4cfa613273977687769549279c52d5d1361a7f955fdd63cdec2d7f4dd56d6",
       "locked": false,
       "viaHubs": []
     },
