@@ -5,8 +5,8 @@ description: How Rulebook compiles deterministic projections, preserves hand-aut
 status: stable
 tags: [architecture, projections, budgets, audit, ci, pre-commit]
 generated:
-  by: rulebook/0.2.0
-  at: "2026-12-10T22:35:00Z"
+  by: rulebook/0.3.0
+  at: "2026-12-10T23:30:00Z"
 stale_after: "2027-06-10T00:00:00Z"
 ---
 
@@ -56,11 +56,14 @@ In `.rules/config.json` (and global `global.*` config):
 
 Additionally, `lib/globs.mjs` enforces Claude Code's shared glob brace-expansion DoS limit per rule: **`1,000` expanded patterns** and **`4 MiB` (`4,194,304` B)** across all brace-containing `paths` entries (`claude_brace_budget` error). See [Canonical Schema & Frontmatter](../reference/canonical-schema.md) for glob normalization rules.
 
+When rules are layered across multiple hubs and local files, `rules_status`, `rules_audit`, and `rules_explain` also report a per-origin **`budgetByOrigin`** breakdown (`local` plus each originating hub's `alwaysBytes`, `alwaysLines`, `alwaysTokens`, and rule counts) so you can pinpoint which hub is driving `AGENTS.md` or Antigravity token budgets.
+
 ## Deterministic Static Audit Hazards
 
 Running `rules_audit` (`node scripts/rulebook.mjs audit`) checks budgets, projection drift, and provider-specific traps, linking every finding to a bundled `rulebook://docs/...` URI:
 
-- **Hub hygiene:** `hub_absolute_path_in_config` (machine path leaked into `.rules/config.json`), `hub_local_modification` (edited pulled file vs `hub-lock.json`), `hub_behind_upstream`, `hub_unresolved`.
+- **Config & policy locks:** `config_migration_required` (legacy v1/v2 config or singular `hub` requiring `config migrate`), `locked_rule_excluded` (downstream `exclude` attempted on a `locked: true` hub rule), `locked_rule_override_attempt` (downstream rule attempted to override a `locked: true` hub rule), `locked_rule_tampered` (materialized `locked: true` file edited locally).
+- **Hub hygiene & DAG integrity:** `hub_absolute_path_in_config` (machine path leaked into `.rules/config.json`), `hub_local_modification` (edited pulled file vs `hub-lock.json`), `hub_inheritance_cycle`, `hub_ref_conflict`, `hub_behind_upstream`, `hub_unresolved`.
 - **Claude Code traps:** `claude_local_shadows_agents_md` (`CLAUDE.local.md` present without `CLAUDE.md`), `claude_external_symlink_paths_dropped` (external symlink in `.claude/rules/` with `paths:`), `claude_external_symlink_approval`, `claude_brace_budget`.
 - **Codex traps:** `codex_rules_markdown_ignored` (`.md` files placed inside `.codex/rules/`, which only executes Starlark `*.rules` execpolicy), `codex_execpolicy_symlink_ignored` (symlinked `.codex/rules/*.rules`).
 - **Antigravity traps:** `antigravity_missing_trigger` (unmanaged `.agents/rules/*.md` lacking valid snake_case `trigger`), `antigravity_globs_array`, `antigravity_globs_braces`, `antigravity_nested_rules_ignored` (nested subdirectories under `.agents/rules/` without `.agents/rules.json`).

@@ -1,7 +1,7 @@
 {
   "name": "rulebook",
   "displayName": "Rulebook",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "headline": "Author agent rules once, compile everywhere",
   "summary": "Zero-dependency canonical rules manager, centralized hub engine, and provider reference MCP server for Claude Code, OpenAI Codex, and Google Antigravity.",
   "marketplace": "ryanhelms/marketplace",
@@ -38,7 +38,7 @@
     {
       "kind": "skill",
       "name": "rulebook-hub",
-      "summary": "Initialize, register, browse, store/promote, subscribe, and sync centralized rulebook hubs."
+      "summary": "Initialize, inherit (extends), register, browse, store/promote, subscribe (1-to-many), reorder, and sync centralized rulebook hubs."
     },
     {
       "kind": "skill",
@@ -63,7 +63,7 @@
     {
       "kind": "mcp",
       "name": "rulebook",
-      "summary": "Zero-dependency stdio MCP server exposing 19 tools (docs_*, rules_*, hub_*) and 16 bundled provider reference resources."
+      "summary": "Zero-dependency stdio MCP server exposing 22 tools (docs_*, rules_*, hub_*) and 16 bundled provider reference resources."
     }
   ],
   "quickstart": [
@@ -81,6 +81,11 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.3.0",
+      "date": "2026-12-10",
+      "summary": "Multi-hub composition (1-to-many ordered hubs[] in project & global scopes), hub-to-hub inheritance (rulebook-hub.json v2 extends & requiredPacks), cross-hub pack extends (<parent-hub>:<pack>), diamond deduplication & transitive remote caching, strict locked: true policy locks, rules_explain + per-origin budgetByOrigin provenance, explicit v1/v2-to-v3 config migration (rules_migrate_config), and 22 MCP tools."
+    },
     {
       "version": "0.2.0",
       "date": "2026-12-10",

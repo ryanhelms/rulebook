@@ -5,8 +5,8 @@ description: Manage user-level cross-harness rules under ~/.config/rulebook/ and
 status: stable
 tags: [global, migration, brownfield, cursor, execpolicy]
 generated:
-  by: rulebook/0.2.0
-  at: "2026-12-10T22:35:00Z"
+  by: rulebook/0.3.0
+  at: "2026-12-10T23:30:00Z"
 stale_after: "2027-06-10T00:00:00Z"
 ---
 
@@ -46,7 +46,23 @@ node scripts/rulebook.mjs sync --global --check
 node scripts/rulebook.mjs audit --global
 ```
 
-`auditGlobal` validates global budgets, drift, unmanaged `~/.gemini/config/rules/*.md` missing valid `trigger:`, and stray `.md` files placed inside `~/.codex/rules/`.
+`auditGlobalRepo` validates global budgets (`budgetByOrigin`), multi-hub inheritance & policy locks, drift, unmanaged `~/.gemini/config/rules/*.md` missing valid `trigger:`, and stray `.md` files placed inside `~/.codex/rules/`.
+
+## Config v1/v2 to v3 Migration (`rules_migrate_config`)
+
+Rulebook v0.3.0 upgrades project (`.rules/config.json`) and global (`~/.config/rulebook/config.json`) schemas to **version 3** with ordered `hubs: [...]` arrays and **lockfile v2** (`hub-lock.json`). Legacy v1/v2 configs fail validation with `config_migration_required` until explicitly migrated:
+
+```bash
+# Preview project or global v3 config migration (read-only)
+node scripts/rulebook.mjs config migrate --repo .
+node scripts/rulebook.mjs config migrate --global
+
+# Apply migration (converts singular hub -> hubs[], hubLocalPath -> hubLocalPaths, hub-lock.json v1 -> v2)
+node scripts/rulebook.mjs config migrate --repo . --apply
+node scripts/rulebook.mjs config migrate --global --apply
+```
+
+After migrating a repository that uses an embedded `.rules/sync.mjs`, re-run `node scripts/rulebook.mjs init --repo . --embed-sync` (or regenerate `.rules/sync.mjs`) and `node .rules/sync.mjs --check` so CI uses the v3 offline compiler.
 
 ## Brownfield Migration (`rules_migrate`)
 

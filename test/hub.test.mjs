@@ -96,8 +96,10 @@ test('hub init auto-commits, store/promote works, project & global subscribe/pul
 
     // Committed .rules/config.json must stay portable (no absolute hub path!)
     const projCfg = JSON.parse(fs.readFileSync(path.join(projectDir, '.rules', 'config.json'), 'utf8'));
-    assert.equal(projCfg.hub.name, 'personal');
-    assert.equal(projCfg.hub.path, undefined);
+    assert.equal(projCfg.version, 3);
+    assert.equal(projCfg.hubs.length, 1);
+    assert.equal(projCfg.hubs[0].name, 'personal');
+    assert.equal(projCfg.hubs[0].path, undefined);
 
     // Pulled hub rules compiled into Claude & Antigravity projections cleanly
     assert.equal(fs.existsSync(path.join(projectDir, '.claude', 'rules', 'hub', 'personal', 'stacks', 'node-esm.md')), true);
@@ -179,7 +181,7 @@ test('hub init auto-commits, store/promote works, project & global subscribe/pul
 
     // 9. Auditor flags absolute hub path leaked into committed .rules/config.json
     const leakyCfg = JSON.parse(fs.readFileSync(path.join(projectDir, '.rules', 'config.json'), 'utf8'));
-    leakyCfg.hub.path = hubDir;
+    leakyCfg.hubs[0].path = hubDir;
     fs.writeFileSync(path.join(projectDir, '.rules', 'config.json'), `${JSON.stringify(leakyCfg, null, 2)}\n`);
     const leakAudit = auditRepo(projectDir, { env });
     assert.equal(leakAudit.ok, false);

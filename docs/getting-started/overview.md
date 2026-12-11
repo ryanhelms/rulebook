@@ -5,8 +5,8 @@ description: Zero-dependency cross-harness rules manager, centralized hub engine
 status: stable
 tags: [overview, rulebook, claude, codex, antigravity, architecture]
 generated:
-  by: rulebook/0.2.0
-  at: "2026-12-10T22:35:00Z"
+  by: rulebook/0.3.0
+  at: "2026-12-10T23:30:00Z"
 stale_after: "2027-06-10T00:00:00Z"
 ---
 
@@ -17,7 +17,7 @@ stale_after: "2027-06-10T00:00:00Z"
 ## What Rulebook Ships
 
 - **6 workflow skills** under `skills/`: `rulebook-init`, `rulebook-manage`, `rulebook-sync`, `rulebook-audit`, `rulebook-migrate`, and `rulebook-hub`.
-- **19 stdio JSON-RPC 2.0 MCP tools** (`node scripts/rulebook.mjs mcp`) across bundled provider docs (`docs_*`), project/global rule management (`rules_*`), and optional centralized hub repositories (`hub_*`).
+- **22 stdio JSON-RPC 2.0 MCP tools** (`node scripts/rulebook.mjs mcp`) across bundled provider docs (`docs_*`), project/global rule management, provenance & config migration (`rules_*`), and composable multi-hub repositories with inheritance and policy locks (`hub_*`).
 - **16 bundled MCP resources** (`rulebook://docs/index` and 15 per-provider reference documents under `references/{claude,codex,antigravity}/`).
 - **Standalone embedded CI compiler** (`.rules/sync.mjs`, zero dependencies, Node 18+) emitted via `--embed-sync` for CI runners and teammates without the plugin installed.
 

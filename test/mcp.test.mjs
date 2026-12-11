@@ -78,7 +78,7 @@ test('MCP stdio server serves initialize, resources, docs_* tools, and full rule
     assert.equal(byId.get(1).result.serverInfo.name, 'rulebook');
     assert.equal(byId.get(2).result.resources.length, 16);
     assert.match(byId.get(3).result.contents[0].text, /trigger: glob/);
-    assert.equal(byId.get(4).result.tools.length, 19);
+    assert.equal(byId.get(4).result.tools.length, 22);
 
     const matrix = JSON.parse(byId.get(5).result.content[0].text);
     assert.equal(matrix.ok, true);
@@ -169,6 +169,7 @@ test('MCP stdio server handles global scope, rules_status, and end-to-end hub_* 
       },
       { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'hub_sync', arguments: { scope: 'project', repo_path: repo, check: true } } },
       { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'rules_status', arguments: { repo_path: repo } } },
+      { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'rules_explain', arguments: { scope: 'project', repo_path: repo } } },
     ];
 
     const { code, responses, stderr } = await runMcpSession(process.execPath, [CLI, 'mcp'], env, repo, requests);
@@ -186,6 +187,9 @@ test('MCP stdio server handles global scope, rules_status, and end-to-end hub_* 
     assert.equal(byId.get(8).project.initialized, true);
     assert.equal(byId.get(8).project.hubInSync, true);
     assert.equal(byId.get(8).hubs.hubs[0].name, 'central');
+    assert.equal(byId.get(9).ok, true);
+    assert.deepEqual(byId.get(9).resolvedHubOrder, ['central']);
+    assert.ok(byId.get(9).budgetByOrigin.central);
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }

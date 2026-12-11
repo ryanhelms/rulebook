@@ -21,13 +21,15 @@ Because no harness auto-scans `.rules/` or `~/.config/rulebook/rules/`, rulebook
 - `mode: on-demand` -> flat `.agents/rules/<slug>.md` (`trigger: model_decision`) + `.claude/skills/rule-<slug>/SKILL.md` (`user-invocable: false`) + compact Codex index row in `AGENTS.md`.
 - `mode: manual` -> flat `.agents/rules/<slug>.md` (`trigger: manual`) + `.claude/skills/rule-<slug>/SKILL.md` (`disable-model-invocation: true`) + compact Codex index row in `AGENTS.md`.
 
-## Optional Centralized Hub Repositories
+## Optional Multi-Hub Layering & Hub Inheritance (Config v3)
 
-Rulebook works standalone per project without any hub. For teams or multi-repo personal setups, initialize a centralized hub in any user-selected git repo:
+Rulebook works standalone per project without any hub. For teams or multi-repo personal setups, compose rules across **1-to-many hubs** and **hub-to-hub inheritance chains** (e.g., `org-base` -> `plugins-hub` / `plugin-sites-hub` -> repo local overrides):
 
-- Scaffolds `rulebook-hub.json`, `rules/{global,stacks,workflows}/`, composable `packs/*.json` (supporting `extends`), and an auto-maintained `README.md` catalog, registered in `~/.config/rulebook/config.json`.
-- `hub_store` writes or promotes project rules into the hub and **auto-commits locally by default** (never auto-pushes).
-- `hub_subscribe` + `hub_sync` materialize subscribed packs/rules into `.rules/hub/<hub>/` (or `~/.config/rulebook/rules/hub/<hub>/`) with SHA-256 locking in `hub-lock.json` — keeping committed `.rules/config.json` portable (no machine-specific absolute paths) and supporting clean local overrides via `overrides: "hub/<hub>/<rel>"`.
+- **Hub repositories (`rulebook-hub.json` v2)** scaffold `rules/{global,stacks,workflows}/`, composable `packs/*.json` (supporting intra-hub `extends` and cross-hub `"<parent-hub>:<pack>"`), optional `extends` (parent hubs with transitive git remote auto-resolution), optional `requiredPacks` (always included whenever the hub is used), and an auto-maintained `README.md` catalog.
+- **1-to-many subscriptions (`hubs: [...]`)** work in both project (`.rules/config.json` v3) and global (`~/.config/rulebook/config.json` v3) scopes. `hub_subscribe` upserts by hub name (preserving existing hubs), with ordering (`before` / `after` / `position` / `reorder`) and clean `unsubscribe`.
+- **Origin-namespaced materialization & diamond deduplication**: pulled rules materialize under `.rules/hub/<origin-hub>/<relPath>` with SHA-256 locking and topological `resolvedOrder` in `hub-lock.json` v2 — keeping committed `.rules/config.json` portable and offline `.rules/sync.mjs` deterministic.
+- **Layer precedence & strict policy locks**: `parent hub < child hub < later subscribed hub < repo local`. Generic filenames across hubs (like `global/core.md`) coexist cleanly unless rules share an explicit frontmatter `id:` or declare `overrides: "<hub>/<rel>"`. Base rules marked `locked: true` cannot be excluded or overridden downstream.
+- **Provenance & migration**: `rulebook explain` / `rules_explain` traces the resolved hub DAG, override chain, and per-origin byte/line/token budgets. Upgrade legacy v1/v2 configs explicitly via `rulebook config migrate --apply` (or `rules_migrate_config`).
 
 ## Install
 
@@ -70,8 +72,8 @@ Zero external dependencies, launched over stdio (`node scripts/rulebook.mjs mcp`
 
 - **Resources (`16`)**: `rulebook://docs/index` and `rulebook://docs/{claude,codex,antigravity}/<topic>` backed by `references/`.
 - **Reference tools**: `docs_list`, `docs_read`, `docs_search`, `docs_matrix`.
-- **Rule & status tools** (project + global scopes): `rules_status`, `rules_init`, `rules_list`, `rules_read`, `rules_upsert`, `rules_remove`, `rules_sync`, `rules_audit`, `rules_migrate`.
-- **Centralized hub tools**: `hub_init`, `hub_register`, `hub_browse`, `hub_store`, `hub_subscribe`, `hub_sync`.
+- **Rule, provenance & migration tools** (project + global scopes): `rules_status`, `rules_init`, `rules_list`, `rules_read`, `rules_upsert`, `rules_remove`, `rules_sync`, `rules_audit`, `rules_explain`, `rules_migrate`, `rules_migrate_config`.
+- **Multi-hub & inheritance tools**: `hub_init`, `hub_extend`, `hub_register`, `hub_browse`, `hub_store`, `hub_subscribe`, `hub_sync`.
 
 ## CLI Usage
 
@@ -79,8 +81,12 @@ Zero external dependencies, launched over stdio (`node scripts/rulebook.mjs mcp`
 node scripts/rulebook.mjs status
 node scripts/rulebook.mjs init --embed-sync
 node scripts/rulebook.mjs init --global
-node scripts/rulebook.mjs hub init ~/GitHub/my-org/rulebook-hub --name personal
-node scripts/rulebook.mjs hub subscribe --hub personal --packs base
+node scripts/rulebook.mjs hub init ~/GitHub/my-org/org-rules --name org-base --required-packs security
+node scripts/rulebook.mjs hub init ~/GitHub/my-org/plugins-rules --name plugins-hub --extends org-base
+node scripts/rulebook.mjs hub subscribe --hub plugins-hub --packs base
+node scripts/rulebook.mjs hub subscribe --hub web-hub --packs cloudflare
+node scripts/rulebook.mjs explain
+node scripts/rulebook.mjs config migrate --apply
 node scripts/rulebook.mjs sync --check
 node scripts/rulebook.mjs audit
 ```

@@ -5,8 +5,8 @@ description: Test, validate, and debug Rulebook directly from a local git checko
 status: stable
 tags: [development, testing, mcp, packaging, pre-commit, hooks]
 generated:
-  by: rulebook/0.2.0
-  at: "2026-12-10T22:35:00Z"
+  by: rulebook/0.3.0
+  at: "2026-12-10T23:30:00Z"
 stale_after: "2027-06-10T00:00:00Z"
 ---
 
@@ -26,7 +26,7 @@ node tools/dev.mjs check --json --skip-test
 
 `runCheck` verifies:
 
-1. **Manifest version parity** across `package.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, and `.antigravity-plugin/plugin.json` (CI in `.github/workflows/ci.yml` also enforces parity with `site/package.json` and `site/plugin.site.json`).
+1. **Manifest version parity** across `package.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.antigravity-plugin/plugin.json`, `site/package.json`, and `site/plugin.site.json` (matching `.github/workflows/ci.yml`).
 2. **Antigravity workspace auto-discovery** (`.agents/plugins.json`) and isolation from `vendor.json` `output[]` (ensuring `.agents/` and `tools/` never ship in marketplace bundles).
 3. **Root unit tests** (`npm test` running `node --test test/*.test.mjs`).
 4. **Strict plugin validation**: `claude plugin validate --strict` against a clean `vendor.json`-staged directory (when `claude` CLI is installed) and `agy plugin validate --json` (when `agy` CLI is installed).

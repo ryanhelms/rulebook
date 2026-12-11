@@ -1,22 +1,22 @@
 ---
 type: Guide
 title: Centralized Hubs & Packs
-description: Share canonical rules and composable packs across repositories using a git-backed rulebook hub with SHA-256 lockfiles, auto-commit storage, and local overrides.
+description: Compose 1-to-many ordered hubs, hub-to-hub inheritance, cross-hub pack extends, strict policy locks, SHA-256 lockfiles, provenance inspection, and local overrides.
 status: stable
-tags: [hub, packs, overrides, lockfile, git]
+tags: [hub, multi-hub, inheritance, packs, policy-locks, overrides, lockfile, git]
 generated:
-  by: rulebook/0.2.0
-  at: "2026-12-10T22:35:00Z"
+  by: rulebook/0.3.0
+  at: "2026-12-10T23:30:00Z"
 stale_after: "2027-06-10T00:00:00Z"
 ---
 
 # Centralized Hubs & Packs
 
-Rulebook works standalone per project without any hub. For multi-repo organizations or shared personal standards, you can connect any project (or global scope) to a git-backed **centralized rulebook hub repository** — such as `ryanhelms/plugin-site-rulebook-hub`.
+Rulebook works standalone per project without any hub. For multi-repo organizations or layered personal/team standards, any project (`.rules/config.json` v3 `hubs[]`) or global scope (`~/.config/rulebook/config.json` v3 `global.hubs[]`) can compose **1 to many ordered git-backed hubs**, and hubs themselves can **inherit from parent hubs** (`rulebook-hub.json` v2 `extends`) and reference **cross-hub packs** (`<parent-hub>:<pack>`).
 
 ## Hub Repository Layout
 
-Initializing a hub with `hub_init` (or `node scripts/rulebook.mjs hub init <dir>`) scaffolds `rulebook-hub.json`, `rules/{global,stacks,workflows}/`, `packs/base.json`, and an auto-maintained `README.md` catalog, auto-commits locally (never auto-pushes), and registers the hub in `~/.config/rulebook/config.json`.
+Initializing a hub with `hub_init` (or `node scripts/rulebook.mjs hub init <dir>`) scaffolds `rulebook-hub.json` v2 (with optional `extends` and `requiredPacks`), `rules/{global,stacks,workflows}/`, `packs/base.json`, and an auto-maintained `README.md` catalog, auto-commits locally (never auto-pushes), and registers the hub in `~/.config/rulebook/config.json`.
 
 A real multi-pack hub such as `ryanhelms/plugin-site-rulebook-hub` looks like:
 
@@ -52,26 +52,51 @@ plugin-site-rulebook-hub/
         └── rulebook-sync-ci.md
 ```
 
-### Composable Pack Inheritance
+### Composable Pack & Hub Inheritance
 
-Each `packs/<name>.json` declares `name`, `description`, `extends` (array of parent pack names), and `rules` (paths relative to `rules/`). `resolvePackRules()` flattens parent packs recursively in declaration order, deduplicates rule paths, and fails fast if circular inheritance is detected.
+Rulebook supports three orthogonal composition primitives that work seamlessly together:
+
+1. **1-to-many ordered hub subscriptions (`hubs: [...]`):** Subscribe a project or global scope to multiple hubs in order. `hub_subscribe` upserts by hub name by default, supports `--before` / `--after` / `--position` / `--replace`, and pairs with `hub unsubscribe <name>` and `hub reorder <h1,h2,...>`.
+2. **Hub-to-hub inheritance (`rulebook-hub.json` v2 `extends`):** A specialized hub (such as `plugin-site-rulebook-hub`) can extend one or more parent hubs (such as `org-base-hub`) using `hub_extend` / `node scripts/rulebook.mjs hub extend --hub <child> --parent <base> --remote <url> --packs base`.
+3. **Intra-hub and cross-hub pack extends (`packs/<name>.json`):** Each pack declares `extends` (supporting local packs like `"base"` and cross-hub packs like `"org-base-hub:security"`) and `rules`. `resolvePackRulesAcrossGraph()` flattens packs deterministically, deduplicates rule paths, and rejects circular inheritance.
+
+```bash
+# Configure hub-to-hub inheritance and mandatory packs
+node scripts/rulebook.mjs hub extend \
+  --hub plugin-site-rulebook-hub \
+  --parent org-base-hub \
+  --remote https://github.com/ryanhelms/org-base-hub.git \
+  --packs base \
+  --required-packs plugin-core
+
+# Subscribe a repository to multiple hubs in order
+node scripts/rulebook.mjs hub subscribe --hub org-base-hub --packs base
+node scripts/rulebook.mjs hub subscribe --hub plugin-site-rulebook-hub --packs plugin-full --after org-base-hub
+```
+
+### Diamond Deduplication & Transitive Remote Resolution
+
+- **Origin-hub materialization:** Pulled rules are always materialized under `.rules/hub/<origin-hub>/<relPath>` (or `~/.config/rulebook/rules/hub/<origin-hub>/<relPath>` globally). If two subscribed child hubs both inherit from `org-base-hub`, `org-base-hub` is resolved once, its packs are unioned, and its files are materialized once under `.rules/hub/org-base-hub/`.
+- **Transitive remote caching:** When a child hub declares a parent's git `remote` URL inside `rulebook-hub.json` `extends`, consumers automatically clone/fetch the parent into `~/.config/rulebook/cache/<parent-hub>` without manually pre-registering every ancestor hub.
+- **Ref conflict protection:** If two paths in the hub DAG pin the same ancestor hub to different git `ref` values, `resolveHubGraph` fails fast with `hub_ref_conflict` unless the consuming repo adds an explicit direct subscription pinning the winning `ref`.
+- **Cycle detection:** Cycles in `rulebook-hub.json` `extends` fail fast with `hub_inheritance_cycle`.
 
 ## Hub Resolution Order
 
-When `hub_browse`, `hub_store`, `hub_subscribe`, or `hub_sync` resolves a hub directory (`resolveHub` in `lib/hub.mjs`), it checks sources in strict priority order:
+When `hub_browse`, `hub_store`, `hub_subscribe`, `hub_extend`, or `hub_sync` resolves a hub directory (`resolveHub` in `lib/hub.mjs`), it checks sources in strict priority order:
 
 1. **Explicit `hub_path`** passed to the tool or `--hub-path` CLI flag.
-2. **Machine-local project binding** in gitignored `.rules/local.json` (`hubLocalPath`).
+2. **Machine-local project binding** in gitignored `.rules/local.json` under `hubLocalPaths.<hubName>`.
 3. **Global hub registry** in `~/.config/rulebook/config.json` under `hubs.<name>.path` (honoring `RULEBOOK_HOME` / `XDG_CONFIG_HOME`).
-4. **Relative `hub.path`** in `.rules/config.json` (only non-absolute paths).
-5. **Remote git cache** cloned/fetched from `hub_remote` / `hub.remote` / registry `remote` into `~/.config/rulebook/cache/<hub>` (supporting branch, tag, or commit SHA `ref`).
+4. **Relative `path`** declared on the hub entry in `.rules/config.json` or parent `extends` (only non-absolute paths).
+5. **Remote git cache** cloned/fetched from `hub_remote` / config `remote` / parent `extends[].remote` / registry `remote` into `~/.config/rulebook/cache/<hub>` (supporting branch, tag, or commit SHA `ref`).
 
-## Portable Subscription & SHA-256 Lockfile
+## Portable Subscription & Lockfile v2
 
-- Committed `.rules/config.json` stores only portable hub subscription fields (`enabled`, `name`, optional `remote`, optional relative `path`, optional `ref`, `packs`, `include`, `exclude`) — **never** machine-specific absolute or `~/` paths. When you pass `--hub-path` / `hub_path`, `hub_subscribe` automatically registers that local checkout in `~/.config/rulebook/config.json` and records `hubLocalPath` in gitignored `.rules/local.json`.
+- Committed `.rules/config.json` v3 stores only portable hub subscription fields inside `hubs[]` (`enabled`, `name`, optional `remote`, optional relative `path`, optional `ref`, `packs`, `include`, `exclude`) — **never** machine-specific absolute or `~/` paths. When you pass `--hub-path` / `hub_path`, `hub_subscribe` registers that local checkout in `~/.config/rulebook/config.json` and records `hubLocalPaths.<hubName>` in gitignored `.rules/local.json`.
 - `rules_audit` reports an error (`hub_absolute_path_in_config`) if an absolute, `~/`, or Windows drive path is ever committed into `.rules/config.json`.
-- `hub_sync` (and `hub_subscribe` with default `pull: true`) materializes subscribed rules into `.rules/hub/<hub>/...` (or `~/.config/rulebook/rules/hub/<hub>/...` for global scope), records exact SHA-256 digests and hub commit SHA in `hub-lock.json`, and immediately compiles all harness projections.
-- Because subscribed rules are materialized and compiled directly into the repository, Claude Cloud, Antigravity Remote Agents, Codex PR review, and Windows checkouts work identically without external symlinks or `@` imports.
+- `hub_sync` (and `hub_subscribe` with default `pull: true`) resolves the full hub DAG, writes `.rules/hub-lock.json` **v2** (storing `resolvedOrder`, per-hub metadata/commits, and per-file `originHub`, `source`, `sha256`, and `locked` flags), prunes unsubscribed hub files, and immediately compiles all harness projections.
+- Because `resolvedOrder` and `locked` metadata are persisted in `hub-lock.json` v2, standalone `.rules/sync.mjs --check` enforces identical layer precedence and policy locks completely offline in CI without network access or git checkouts.
 
 ## Storing & Promoting Rules (`hub_store`)
 
@@ -86,18 +111,48 @@ node scripts/rulebook.mjs hub store \
   --link-local
 ```
 
-`hub_store` validates frontmatter and Claude brace budgets, strips project-only `overrides` metadata during promotion, adds the rule to `packs/<pack>.json` (creating the pack file if needed), regenerates hub `README.md`, and **auto-commits locally by default** (`commit: true`, never auto-pushes). Passing `--link-local` (`link_local: true`) deletes the promoted local file, adds the rule to `hub.include`, and pulls it back via `.rules/hub/<hub>/`.
+`hub_store` validates frontmatter and Claude brace budgets, supports `--locked` (policy locks), `--overrides <parent-hub>/<relPath>` (child hub overrides), and `--pack-extends <parent-hub>:<pack>` (cross-hub pack extends), strips repo-local `hub/...` overrides during promotion, updates `packs/<pack>.json` and hub `README.md`, and **auto-commits locally by default** (`commit: true`, never auto-pushes). Passing `--link-local` (`link_local: true`) deletes the promoted local file, adds the rule to that hub's `include`, and pulls it back via `.rules/hub/<hub>/`.
 
-## Safe Local Overrides & Conflict Protection
+## Layer Precedence, Policy Locks & Overrides
 
-**Never edit materialized files under `.rules/hub/<hub>/` directly.** If a pulled file's SHA-256 differs from `hub-lock.json`, `hub_sync` refuses to overwrite or delete it unless `--force` (`force: true`) is passed, and `rules_audit` flags `hub_local_modification`.
+### Deterministic Precedence & Coexistence
 
-Instead, customize a hub rule cleanly for one repository by creating a local canonical rule under `.rules/` that either:
+Rulebook resolves layers in strict ascending precedence recorded in `hub-lock.json` v2 `resolvedOrder`:
 
-1. Declares `overrides: "hub/<hub>/<relPath>"` in frontmatter, or
-2. Uses the same `id` / slug as the hub rule.
+```text
+parent hub  <  child hub  <  later subscribed hub  <  repo local (.rules/)
+```
 
-During compilation (`resolveValidRulesWithOverrides`), the local rule replaces the pulled hub rule cleanly across every harness, while `hub_sync` continues tracking upstream updates without conflict.
+- **Generic filenames coexist across hubs:** Two different hubs can both ship `global/core.md` without colliding — both are projected cleanly with distinct flat slugs (`hub--hub-a--global--core` vs `hub--hub-b--global--core`).
+- **Explicit replacement only:** A higher-precedence rule replaces a lower-precedence hub rule only when it declares `overrides: "hub/<hub>/<relPath>"` (or child-hub shorthand `"<parent-hub>/<relPath>"`) **or** shares the same explicit frontmatter `id:`.
+
+### Strict Policy Locks (`locked: true` & `requiredPacks`)
+
+- **`locked: true` frontmatter:** Any rule marked `locked: true` in a hub cannot be bypassed downstream:
+  - Excluding it via `exclude` in a child hub or repo subscription fails sync/audit with `locked_rule_excluded`.
+  - Targeting it via `overrides` or matching `id:` fails sync/audit with `locked_rule_override_attempt` (including offline in `.rules/sync.mjs`).
+  - Hand-editing the materialized file under `.rules/hub/<hub>/` fails with `locked_rule_tampered` (even with `--force`).
+- **`requiredPacks` in `rulebook-hub.json`:** Packs listed under `requiredPacks` are always pulled whenever a hub is subscribed directly or inherited through `extends`.
+
+### Provenance & Per-Origin Budgets (`rules_explain`)
+
+Inspect the resolved hub DAG, exact layer order, override chains, policy lock checks, and per-origin byte/line/token contribution (`budgetByOrigin`) at any time:
+
+```bash
+node scripts/rulebook.mjs explain --repo .
+node scripts/rulebook.mjs explain --repo . --rule core
+```
+
+### Safe Local Overrides & Conflict Protection
+
+**Never edit materialized files under `.rules/hub/<origin-hub>/` directly.** If a pulled file's SHA-256 differs from `hub-lock.json`, `hub_sync` refuses to overwrite or delete it unless `--force` (`force: true`) is passed (and refuses even with `--force` if `locked: true`), and `rules_audit` flags `hub_local_modification` or `locked_rule_tampered`.
+
+To customize a non-locked hub rule for one repository (or in a child hub), create a higher-precedence canonical rule that either:
+
+1. Declares `overrides: "hub/<origin-hub>/<relPath>"` (repo local) or `overrides: "<parent-hub>/<relPath>"` (child hub), or
+2. Uses the same explicit frontmatter `id:` as the target rule.
+
+During compilation (`resolveValidRulesWithOverrides`), the higher-precedence rule replaces the target rule across every harness while `hub_sync` continues tracking upstream updates without conflict.
 
 ## Related Documentation
 
@@ -105,4 +160,4 @@ During compilation (`resolveValidRulesWithOverrides`), the local rule replaces t
 - [Projections, Budgets & CI](projections-and-ci.md) — Hub freshness checks inside `rules_audit` and CI drift gates
 - [Global Scope & Brownfield Migration](global-and-migration.md) — Subscribing `~/.config/rulebook/` global scope to a centralized hub
 - [Quickstart](../getting-started/quickstart.md) — End-to-end subscribe, pull, and audit walkthrough
-- [CLI & MCP Reference](../reference/cli-and-mcp.md) — Full parameters for `hub_init`, `hub_register`, `hub_browse`, `hub_store`, `hub_subscribe`, and `hub_sync`
+- [CLI & MCP Reference](../reference/cli-and-mcp.md) — Full parameters for `hub_init`, `hub_extend`, `hub_register`, `hub_browse`, `hub_store`, `hub_subscribe`, `hub_sync`, and `rules_explain`

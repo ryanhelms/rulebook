@@ -5,8 +5,8 @@ description: Install Rulebook in Claude Code, OpenAI Codex, or Google Antigravit
 status: stable
 tags: [quickstart, install, init, sync, audit]
 generated:
-  by: rulebook/0.2.0
-  at: "2026-12-10T22:35:00Z"
+  by: rulebook/0.3.0
+  at: "2026-12-10T23:30:00Z"
 stale_after: "2027-06-10T00:00:00Z"
 ---
 
@@ -96,13 +96,13 @@ node scripts/rulebook.mjs hub subscribe \
   --packs plugin-full
 ```
 
-`hub subscribe` records a portable subscription in `.rules/config.json`, pulls subscribed rules into `.rules/hub/plugin-site-rulebook-hub/`, updates `.rules/hub-lock.json`, and compiles all harness projections in one step. To refresh later:
+`hub subscribe` upserts a portable subscription into `.rules/config.json` v3 (`hubs: [...]`), pulls subscribed rules (plus any inherited parent hub rules) into `.rules/hub/<origin-hub>/`, updates `.rules/hub-lock.json` v2, and compiles all harness projections in one step. Repeat `hub subscribe` to layer multiple hubs in order, or inspect effective provenance and per-origin budgets with `node scripts/rulebook.mjs explain`. To refresh later:
 
 ```bash
 node scripts/rulebook.mjs hub sync --fetch
 ```
 
-See [Centralized Hubs & Packs](../workflows/hub-and-packs.md) for pack inheritance, local overrides, and `hub_store` promotion.
+See [Centralized Hubs & Packs](../workflows/hub-and-packs.md) for 1-to-many hub layering, hub-to-hub inheritance, policy locks, local overrides, and `hub_store` promotion.
 
 ## 5. Verify Projections & Harness Budgets
 
@@ -117,4 +117,4 @@ Commit `.rules/` together with the compiled projections (`AGENTS.md`, `CLAUDE.md
 
 - [Rulebook Overview](overview.md) — Architecture and cross-harness projection matrix
 - [Projections, Budgets & CI](../workflows/projections-and-ci.md) — Harness limits, `managed-section` mode, and pre-commit/CI gates
-- [CLI & MCP Reference](../reference/cli-and-mcp.md) — Complete catalog of all 19 MCP tools, 16 resources, and CLI commands
+- [CLI & MCP Reference](../reference/cli-and-mcp.md) — Complete catalog of all 22 MCP tools, 16 resources, and CLI commands

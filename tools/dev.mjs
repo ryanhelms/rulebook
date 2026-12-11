@@ -40,6 +40,8 @@ function loadPluginMeta(repoRoot = REPO_ROOT) {
   const codex = readJson(path.join(repoRoot, '.codex-plugin', 'plugin.json'));
   const antigravity = readJson(path.join(repoRoot, '.antigravity-plugin', 'plugin.json'));
   const pkg = readJson(path.join(repoRoot, 'package.json'));
+  const sitePkg = readJson(path.join(repoRoot, 'site', 'package.json'));
+  const siteMeta = readJson(path.join(repoRoot, 'site', 'plugin.site.json'));
   const vendor = readJson(path.join(repoRoot, 'vendor.json'));
   const mcpConfig = readJson(path.join(repoRoot, 'mcp_config.json'));
   const claudeMcp = readJson(path.join(repoRoot, '.mcp.json'));
@@ -55,6 +57,8 @@ function loadPluginMeta(repoRoot = REPO_ROOT) {
       '.claude-plugin/plugin.json': claude,
       '.codex-plugin/plugin.json': codex,
       '.antigravity-plugin/plugin.json': antigravity,
+      'site/package.json': sitePkg,
+      'site/plugin.site.json': siteMeta,
     },
     vendor,
     mcpConfig,

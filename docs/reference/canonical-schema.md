@@ -1,12 +1,12 @@
 ---
 type: Specification
 title: Canonical Schema & Frontmatter
-description: Authoritative specification for .rules/*.md YAML frontmatter, .rules/config.json v2, global ~/.config/rulebook/config.json, slug flattening, and cross-harness glob normalization.
+description: Authoritative specification for .rules/*.md YAML frontmatter, .rules/config.json v3, global ~/.config/rulebook/config.json v3, hub-lock.json v2, rulebook-hub.json v2, slug flattening, and cross-harness glob normalization.
 status: stable
 tags: [schema, frontmatter, config, globs, specification]
 generated:
-  by: rulebook/0.2.0
-  at: "2026-12-10T22:35:00Z"
+  by: rulebook/0.3.0
+  at: "2026-12-10T23:30:00Z"
 stale_after: "2027-06-10T00:00:00Z"
 ---
 
@@ -16,17 +16,18 @@ Every canonical rule is a UTF-8 Markdown file (without BOM) stored under `.rules
 
 ## Canonical Rule Frontmatter (`lib/frontmatter.mjs`)
 
-Rulebook enforces a strict allowlist of 7 YAML frontmatter keys (`ALLOWED_RULE_KEYS`). Unknown keys fail validation and block `sync`.
+Rulebook enforces a strict allowlist of 8 YAML frontmatter keys (`ALLOWED_RULE_KEYS`). Unknown keys fail validation and block `sync`.
 
 | Key | Type | Required | Constraints & Behavior |
 | :--- | :--- | :--- | :--- |
 | `mode` | `string` | **Yes** | One of `"always"`, `"glob"`, `"on-demand"`, `"manual"` |
 | `description` | `string` | Required for `on-demand` & `manual`; recommended for `glob` | Used in Antigravity `description:`, Claude skill `description:`, and Codex `## Modular Rules Index` |
 | `paths` | `string[]` | **Required for `mode: glob`** | Non-empty list of repo-relative glob patterns (ignored with a warning on other modes) |
-| `id` | `string` | Optional | Matches `/^[a-z0-9][a-z0-9._-]*$/`; overrides the path-derived flat slug |
+| `id` | `string` | Optional | Matches `/^[a-z0-9][a-z0-9._-]*$/`; overrides the path-derived flat slug and enables explicit cross-layer replacement |
 | `harnesses` | `string[]` | Optional | Non-empty subset of `["claude", "codex", "antigravity"]`; defaults to all enabled harnesses in config |
 | `priority` | `integer` | Optional | Sort order for `mode: always` rules in `AGENTS.md` (default `50`, ascending; tie-broken alphabetically by `relPath`) |
-| `overrides` | `string` | Optional | Relative path to a pulled hub rule (e.g. `"hub/plugin-site-rulebook-hub/global/core.md"`) that this local rule replaces |
+| `overrides` | `string` | Optional | Target hub rule replaced by this higher-precedence rule: `"hub/<hub>/<relPath>"` (repo local or later hub) or `"<parent-hub>/<relPath>"` (child hub shorthand) |
+| `locked` | `boolean` | Optional | Policy lock (default `false`); blocks downstream child hubs and repositories from excluding (`locked_rule_excluded`), overriding (`locked_rule_override_attempt`), or locally modifying (`locked_rule_tampered`) the rule |
 
 ### Example Canonical Rule
 
@@ -65,11 +66,13 @@ Write standard repo-relative globs in `paths:` (e.g. `src/api/**/*.{ts,tsx}`):
 - **Claude Code brace budget:** All `{a,b}` brace groups across a rule's `paths:` share a hard limit of **`1,000` expanded patterns** and **`4 MiB`** (`4,194,304` bytes). Exceeding this limit fails `upsert` / `sync` / `audit` because Claude leaves over-budget braces literal.
 - **Antigravity translation (`toAntigravityGlobs`):** Automatically expands `{a,b}` brace groups into separate comma-separated entries, strips leading `./`, prefixes workspace-relative paths containing `/` with `**/` (Antigravity matches against absolute paths and bare filenames), warns when normalizing root-anchored `/...` Claude globs, and deduplicates preserving order into a single double-quoted `globs: "..."` string.
 
-## Project Configuration (`.rules/config.json` v2)
+## Project Configuration (`.rules/config.json` v3)
+
+Rulebook v0.3.0 makes a clean break to **config v3** (`"version": 3` with an ordered `"hubs": [...]` array). Legacy v1/v2 configs or singular `"hub"` fields are rejected with `config_migration_required` — upgrade explicitly with `node scripts/rulebook.mjs config migrate --apply` (or MCP `rules_migrate_config`).
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "initialized": true,
   "scope": "project",
   "harnesses": ["claude", "codex", "antigravity"],
@@ -84,14 +87,24 @@ Write standard repo-relative globs in `paths:` (e.g. `src/api/**/*.{ts,tsx}`):
     "antigravityRuleMaxBytes": 24000,
     "antigravityAlwaysMaxTokens": 20000
   },
-  "hub": {
-    "enabled": true,
-    "name": "plugin-site-rulebook-hub",
-    "remote": "https://github.com/ryanhelms/plugin-site-rulebook-hub.git",
-    "packs": ["plugin-full"],
-    "include": [],
-    "exclude": []
-  }
+  "hubs": [
+    {
+      "enabled": true,
+      "name": "org-base-hub",
+      "remote": "https://github.com/ryanhelms/org-base-hub.git",
+      "packs": ["base"],
+      "include": [],
+      "exclude": []
+    },
+    {
+      "enabled": true,
+      "name": "plugin-site-rulebook-hub",
+      "remote": "https://github.com/ryanhelms/plugin-site-rulebook-hub.git",
+      "packs": ["plugin-full"],
+      "include": [],
+      "exclude": []
+    }
+  ]
 }
 ```
 
@@ -99,18 +112,43 @@ Write standard repo-relative globs in `paths:` (e.g. `src/api/**/*.{ts,tsx}`):
 
 | File | Committed? | Purpose |
 | :--- | :--- | :--- |
-| `.rules/config.json` | Yes | Portable project v2 config (validates `version` `1` or `2`; optional `hub` subscription object with `enabled`, `name`, `remote`, relative `path`, `ref`, `packs`, `include`, `exclude`) |
+| `.rules/config.json` | Yes | Portable project v3 config (`version: 3`; ordered `hubs[]` array where each entry carries `enabled`, `name`, optional `remote`, optional relative `path`, optional `ref`, `packs`, `include`, `exclude`) |
 | `.rules/.manifest.json` | Yes | Deterministic list of rulebook-owned projection paths used for safe orphan pruning |
-| `.rules/hub-lock.json` | Yes (when using a hub) | Locked `hub` name, `remote`, `ref`, `commit`, `pulledAt`, and per-file `source` + `sha256` map |
-| `.rules/sync.mjs` | Optional (`--embed-sync`) | Self-contained zero-dependency Node 18+ sync/check script bundled from `frontmatter.mjs`, `globs.mjs`, `config.mjs`, and `compiler.mjs` |
+| `.rules/hub-lock.json` | Yes (when using hubs) | Lockfile v2 (`version: 2`) recording `resolvedOrder` (topological hub layer order for offline `.rules/sync.mjs`), per-hub `hubs.<name>` (`remote`, `ref`, `commit`, `pulledAt`, `requiredPacks`, `extendedBy`), and per-file `files.<relPath>` (`originHub`, `source`, `sha256`, `locked`) |
+| `.rules/sync.mjs` | Optional (`--embed-sync`) | Self-contained zero-dependency Node 18+ sync/check script bundled from `frontmatter.mjs`, `globs.mjs`, `config.mjs`, and `compiler.mjs`; reads `hub-lock.json` v2 offline to enforce precedence and policy locks |
 | `.rules/.gitignore` | Yes | Ensures `local.json` is never committed |
-| `.rules/local.json` | **No (gitignored)** | Machine-local overrides such as `hubLocalPath` |
+| `.rules/local.json` | **No (gitignored)** | Machine-local checkout overrides under `hubLocalPaths` (`{ "<hub-name>": "/abs/path" }`) |
 
-## Global Configuration (`~/.config/rulebook/config.json` v2)
+## Hub Manifest (`rulebook-hub.json` v2)
+
+Hub repositories declare optional parent inheritance and mandatory packs in `rulebook-hub.json`:
 
 ```json
 {
   "version": 2,
+  "name": "plugin-site-rulebook-hub",
+  "description": "Shared standards for plugin repositories and docs portals",
+  "defaultPacks": ["plugin-core"],
+  "requiredPacks": ["security-baseline"],
+  "extends": [
+    {
+      "name": "org-base-hub",
+      "remote": "https://github.com/ryanhelms/org-base-hub.git",
+      "packs": ["base"]
+    }
+  ]
+}
+```
+
+- `extends`: ordered array of parent hub descriptors (`name`, optional `remote` for transitive auto-resolution, optional relative `path`, optional `ref`, optional `packs`/`include`/`exclude`).
+- `requiredPacks`: pack names always included whenever this hub is subscribed directly or inherited transitively (cannot be opted out).
+- Pack manifests (`packs/<name>.json`) also support cross-hub `extends` entries formatted as `"<parent-hub>:<pack>"`.
+
+## Global Configuration (`~/.config/rulebook/config.json` v3)
+
+```json
+{
+  "version": 3,
   "initialized": true,
   "defaultHarnesses": ["claude", "codex", "antigravity"],
   "global": {
@@ -126,7 +164,16 @@ Write standard repo-relative globs in `paths:` (e.g. `src/api/**/*.{ts,tsx}`):
       "claudeRecommendedLines": 200,
       "antigravityRuleMaxBytes": 24000,
       "antigravityAlwaysMaxTokens": 20000
-    }
+    },
+    "hubs": [
+      {
+        "enabled": true,
+        "name": "personal-hub",
+        "packs": ["base"],
+        "include": [],
+        "exclude": []
+      }
+    ]
   },
   "hubs": {
     "plugin-site-rulebook-hub": {
