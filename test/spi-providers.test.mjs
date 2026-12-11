@@ -154,6 +154,12 @@ test('rulebook-engine@0.1 exec provider supports spi.ping, status, effective-rul
     assert.equal(badSub.ok, false);
     assert.equal(badSub.error.code, 'INVALID_PARAMS');
 
+    const subProbe = invokeExecProvider('rulebook-engine@0.1', 'subscribe', { repoRoot: repo, source: '__tck_probe__' }, env);
+    assert.equal(subProbe.ok, true);
+    assert.equal(subProbe.result.subscribed, true);
+    assert.equal(subProbe.result.source, '__tck_probe__');
+    assert.deepEqual(subProbe.result.addedRules, []);
+
     const subRes = invokeExecProvider('rulebook-engine@0.1', 'subscribe', { repoRoot: repo, source: hubDir }, env);
     assert.equal(subRes.ok, true);
     assert.equal(subRes.result.subscribed, true);
