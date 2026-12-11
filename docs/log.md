@@ -2,6 +2,7 @@
 
 ## 2026-12-11
 
+- Released `0.4.1` adopting Harness SPI v0.2 Option C SemVer (`spiVersion: "0.2"`, `contractVersion: "1.0.0"` on `policy-guard@1` provider descriptor, `contractRange: "^1.0.0"` zero-dependency SemVer filtering in `lib/spi-port.mjs`, and `contractVersion` propagation on wire envelopes).
 - Released `0.4.0`: added 6-harness adapters (`claude`, `codex`, `antigravity`, `cursor`, `copilot`, `windsurf`) bundled in offline `.rules/sync.mjs`, full-parity canonical executable Policies (`.rules/policies/*.json` & `~/.config/rulebook/policies/*.json` compiling to Codex Starlark `.rules`, non-destructive Claude `settings.json` managed permissions, and deterministic `PreToolUse` hooks with compound shell splitting — verified against live `codex execpolicy check`), idempotent manual + automatic post-install `bootstrap`/`adopt`/`absorb`/`restore` with timestamped backups, `autoInit` safety guardrails, runtime auto-absorb + user notifications, `locked: true` tamper refusal, zero-coupling Harness SPI v0.1 integration (`capabilities.json`, `lib/spi-port.mjs`, `scripts/spi-policy-guard.mjs` consuming `harness-discovery@1` and providing `policy-guard@1` certified 6/6 against `https://harness-spi.helms.ai`), and 27 MCP tools.
 
 ## 2026-12-10
