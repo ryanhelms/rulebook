@@ -1,12 +1,12 @@
 ---
 type: Reference
 title: CLI & MCP Reference
-description: Complete catalog of Rulebook's 33 zero-dependency stdio MCP tools, 16 bundled provider reference resources, CLI commands, and environment variables.
+description: Complete catalog of Rulebook's 34 zero-dependency stdio MCP tools, 17 MCP resources (including the SEP-1865 Network Dashboard UI), CLI commands, and environment variables.
 status: stable
-tags: [reference, cli, mcp, tools, resources, env, spi, policies, optimize]
+tags: [reference, cli, mcp, tools, resources, dashboard, mcp-apps, env, spi, policies, optimize]
 generated:
   by: rulebook/0.7.0
-  at: "2026-12-11T20:25:00Z"
+  at: "2026-12-11T21:15:00Z"
 stale_after: "2027-06-11T00:00:00Z"
 ---
 
@@ -25,10 +25,11 @@ All `rules_*` and `hub_subscribe` / `hub_sync` tools accept `scope: "project" | 
 | `docs_search` | `docs search <query> [--provider <p>] [--limit <n>]` | Keyword/tag search across all 16 bundled docs (`limit` default `6`, max `20`) |
 | `docs_matrix` | `docs matrix [<topic>]` | Return targeted cross-provider authoring guidance for `always`, `glob`, `on-demand`, `manual`, `monorepo`, `symlinks`, `budgets`, `execpolicy`, `plugins`, `global`, `hub`, or `all` (default) |
 
-## Bundled MCP Resources (16)
+## Bundled MCP Resources (17)
 
-Served via `resources/list` and `resources/read` (`mimeType: text/markdown`) from `references/`:
+Served via `resources/list` and `resources/read`:
 
+- **SEP-1865 MCP App UI (1):** `ui://rulebook/dashboard.html` (`mimeType: text/html;profile=mcp-app`) — Interactive Rulebook Network Dashboard (`assets/dashboard.html`)
 - **Cross-provider (1):** `rulebook://docs/index`
 - **Claude Code (5):** `rulebook://docs/claude/{rules-discovery,modular-rules,imports-and-symlinks,budgets-and-auditing,plugins}`
 - **OpenAI Codex (5):** `rulebook://docs/codex/{agents-md,modular-and-skills,execpolicy-rules,budgets-and-limits,plugins}`
@@ -67,10 +68,11 @@ Served via `resources/list` and `resources/read` (`mimeType: text/markdown`) fro
 | `hub_subscribe` | `hub subscribe [--global \| --repo <dir>] [--hub <n>] [--hub-path <dir>] [--remote <uri>] [--transport <id>] [--packs a,b] [--include <r>...] [--exclude <r>...] [--ref <ref>] [--replace] [--before <h> \| --after <h> \| --position <n>] [--no-pull] [--force] [--fetch]` / `hub unsubscribe <name>` / `hub reorder <h1,h2,...>` | MCP `action: "subscribe" \| "unsubscribe" \| "reorder"` to manage 1-to-many ordered hub subscriptions (streaming remote hubs directly into `.rules/hub/<origin-hub>/` without local git clones), write `hub-lock.json` v2, and sync projections |
 | `hub_sync` | `hub sync\|check [--global \| --repo <dir>] [--check] [--fetch] [--force]` / `hub push [--hub <n>] [--dry-run]` | Resolve the multi-hub + inheritance DAG, materialize subscribed `rules/` and `policies/` into `hub/<origin-hub>/` with SHA-256 tamper protection, compile projections, or push committed local hub updates to GitHub (`push: true`) |
 
-## Optimization, Hygiene & Harness Wizard Tools (6)
+## Optimization, Visual Network Dashboard & Harness Wizard Tools (7)
 
 | MCP Tool | CLI Command | Key Arguments & Behavior |
 | :--- | :--- | :--- |
+| `rulebook_open_dashboard` | `dashboard [--port <n>] [--tab network\|hubs\|rules\|workspaces] [--hub <name>] [--no-open] [--json]` | Open the interactive **Rulebook Network Dashboard** (`ui://rulebook/dashboard.html` SEP-1865 MCP App in Antigravity side-pane & **Plugins > Rulebook** sidebar, plus live local `http://127.0.0.1` browser view for Claude Code, Codex, and CLI) visualizing all hubs, packs, inheritance edges, canonical rules, executable policies, workspaces, and harness projections |
 | `optimize` | `optimize [--global] [--repo <r>...] [--directory <d>...] [--hub <h>...] [--staged] [--check]` | Unified wizard analyzer across `rules`, `storage`, `hubs`, and `policies`; automatically consults `~/.config/rulebook/registry.json`, defaults to `cwd`, supports 1..N `repos` (paths or logical names) and recursive `directories`, and returns a 0–100 scorecard, token/byte savings, Quick Wins, structural choices, and semantic review packets |
 | `optimize_rules` | `optimize rules [--global] [--repo <r>...] [--directory <d>...]` | Detect cross-scope (`global` ↔ `project`) & intra-scope exact duplicates, shared `# Heading` section double-loading, near-duplicates, no-op hub overrides, dead/over-broad globs, oversized `always` rules, weak `on-demand` descriptions, and BOM/CRLF drift |
 | `optimize_rule_storage` | `optimize storage [--global] [--repo <r>...] [--directory <d>...] [--keep-backups <n>] [--max-age-days <d>]` | Prune old backup snapshots, orphaned remote git hub clones (`cache/`), untracked `rules/hub/` files, stale `.manifest.json` entries, outdated embedded `.rules/sync.mjs`, incomplete `.rules/.gitignore`, legacy v1/v2 configs, unmanaged native files, and `config.harnesses` vs `harness-discovery@1` drift |

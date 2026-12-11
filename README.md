@@ -71,6 +71,7 @@ Clone this repository (or copy `plugins/rulebook` from `ryanhelms/marketplace`) 
 - **`rulebook-sync`** — Compile projections (project or global), check drift (`--check`), pull hub updates, prune stale files, and inspect budgets.
 - **`rulebook-audit`** — Static lint/budget/hub-freshness/hazard audit + semantic contradiction/bloat review.
 - **`rulebook-optimize`** — Interactive wizard & automated optimizer across rules, storage, machine-tracked hubs, and executable policies (with backup-first Quick Wins and semantic polish).
+- **`rulebook-dashboard`** — Open the interactive **Rulebook Network Dashboard** (`rulebook_open_dashboard` SEP-1865 MCP App side-pane / global view in Antigravity, or `node scripts/rulebook.mjs dashboard` in any browser) visualizing your entire network of hubs, packs, inheritance chains, rules, policies, workspaces, and harness projections.
 - **`rulebook-migrate`** — Preview and import existing `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/rules/`, `.agents/rules/`, and `.cursor/rules/` into `.rules/` (leaving `.codex/rules/*.rules` untouched).
 - **`rulebook-hub`** — Initialize a centralized rulebook hub in a user-selected repo, register/browse hubs & packs, store/promote rules (with auto-commit), subscribe projects or global scope, and pull updates.
 

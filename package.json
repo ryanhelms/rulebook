@@ -11,6 +11,7 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
+    "build:dashboard": "node studio/build-dashboard.mjs",
     "check:rules": "node .rules/sync.mjs --check",
     "validate:deploy": "node site/scripts/validate-deploy-config.mjs --site-dir site",
     "validate:deploy:secrets": "node site/scripts/validate-deploy-config.mjs --site-dir site --check-secrets",

@@ -62,13 +62,18 @@
     },
     {
       "kind": "skill",
+      "name": "rulebook-dashboard",
+      "summary": "Open the interactive Rulebook Network Dashboard (SEP-1865 side-pane/global Studio + local browser graph) visualizing hubs, packs, rules, policies, and projections."
+    },
+    {
+      "kind": "skill",
       "name": "rulebook-migrate",
       "summary": "Preview and import AGENTS.md, CLAUDE.md, GEMINI.md, .claude/rules/, .agents/rules/, and Cursor rules."
     },
     {
       "kind": "mcp",
       "name": "rulebook",
-      "summary": "Zero-dependency stdio MCP server exposing 33 tools (docs_*, rules_*, hub_*, optimize*, policy_manage, rules_bootstrap/adopt/absorb/restore) and 16 bundled provider reference resources."
+      "summary": "Zero-dependency stdio MCP server exposing 34 tools (rulebook_open_dashboard, docs_*, rules_*, hub_*, optimize*, policy_manage, rules_bootstrap/adopt/absorb/restore), SEP-1865 Network Dashboard UI, and 16 bundled provider reference resources."
     }
   ],
   "quickstart": [
@@ -89,7 +94,7 @@
     {
       "version": "0.7.0",
       "date": "2026-12-11",
-      "summary": "Added the Rulebook Optimization & Hygiene Suite (optimize, optimize_rules, optimize_rule_storage, optimize_hubs, optimize_policies, optimize_apply, and rulebook-optimize wizard skill), cloneless multi-provider hub streaming transports (GitHub, Gist, GitLab, SSH, Google Drive, S3, Cloudflare R2, and HTTPS with zero-dep in-memory .tar.gz/.zip codecs, SigV4 signing, and cloneless remote writes), single-user personal & team hub executable policy distribution, automatic non-project machine registry (~/.config/rulebook/registry.json), write-time auto-optimization & conflict interviews, and delta-fingerprinted lifecycle nudges (33 MCP tools)."
+      "summary": "Added the interactive Rulebook Network Dashboard (rulebook_open_dashboard SEP-1865 MCP App ui://rulebook/dashboard.html + standalone browser graph via rulebook dashboard & rulebook-dashboard skill), the Rulebook Optimization & Hygiene Suite (optimize, optimize_rules, optimize_rule_storage, optimize_hubs, optimize_policies, optimize_apply), cloneless multi-provider hub streaming transports (GitHub, Gist, GitLab, SSH, Google Drive, S3, Cloudflare R2, HTTPS), single-user personal & team hub executable policy distribution, automatic machine registry, and delta-fingerprinted lifecycle nudges (34 MCP tools)."
     },
     {
       "version": "0.6.0",

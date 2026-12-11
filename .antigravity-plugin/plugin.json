@@ -19,6 +19,7 @@
     "cross-harness"
   ],
   "suggestedPrompts": [
+    "Show me the rulebook dashboard",
     "Initialize canonical cross-harness rules in this repository",
     "Audit my repository rules for Claude Code, Codex, and Antigravity budgets and traps",
     "Create a new scoped rule in .rules/ and sync all harness projections"

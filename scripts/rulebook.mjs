@@ -49,6 +49,7 @@ import {
 import { bootstrapRulebook } from '../lib/bootstrap.mjs';
 import { evaluateLifecycleNudge } from '../lib/nudges.mjs';
 import { ALL_OPTIMIZATION_DOMAINS, applyOptimizations, optimizeAll } from '../lib/optimizer.mjs';
+import { buildRulebookDashboardSnapshot, startDashboardServer } from '../lib/dashboard.mjs';
 import { explainHarnessDiscovery } from '../lib/spi-port.mjs';
 import {
   evaluateCommandAgainstPolicies,
@@ -937,6 +938,32 @@ async function main() {
       removeLegacy: Boolean(flags['remove-legacy']),
     });
     printJson(res, res.ok);
+    return;
+  }
+
+  if (cmd === 'dashboard' || cmd === 'studio') {
+    const initialTab = flags.tab || 'network';
+    const focusHub = flags.hub || null;
+    if (flags.json) {
+      const snap = buildRulebookDashboardSnapshot({
+        defaultCwd: process.cwd(),
+        initialTab,
+        focusHub,
+      });
+      printJson(snap, true);
+      return;
+    }
+    const port = flags.port !== undefined ? Number.parseInt(String(flags.port), 10) : 0;
+    const srv = await startDashboardServer({
+      port,
+      defaultCwd: process.cwd(),
+      openBrowser: !flags['no-open'],
+      initialTab,
+      focusHub,
+    });
+    process.stdout.write(
+      `${JSON.stringify({ ok: true, url: srv.url, port: srv.port, message: 'Rulebook Network Dashboard running (press Ctrl+C to stop).' }, null, 2)}\n`,
+    );
     return;
   }
 

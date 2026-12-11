@@ -11,6 +11,7 @@
     "hooks",
     "hooks.json",
     "capabilities.json",
+    "assets",
     "lib",
     "references",
     "scripts",
