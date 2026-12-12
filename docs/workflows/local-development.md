@@ -3,11 +3,11 @@ type: Playbook
 title: Local Development & Zero-Install Testing
 description: Test, validate, and debug Rulebook directly from a local git checkout across Claude Code, OpenAI Codex, and Google Antigravity without installing a cached copy.
 status: stable
-tags: [development, testing, mcp, packaging, pre-commit, hooks]
+tags: [development, testing, mcp, hot-reload, packaging, pre-commit, hooks]
 generated:
-  by: rulebook/0.3.0
-  at: "2026-12-10T23:30:00Z"
-stale_after: "2027-06-10T00:00:00Z"
+  by: rulebook/0.7.0
+  at: "2026-12-12T00:10:00Z"
+stale_after: "2027-06-12T00:00:00Z"
 ---
 
 # Local Development & Zero-Install Testing
@@ -76,6 +76,14 @@ npm run dev:codex -- --clean-plugin
 - `.mcp.json` (Claude Code + Codex): uses a short inline Node launcher that keeps `cwd` bound to the caller's workspace while resolving the installed plugin root in priority order: `${CLAUDE_PLUGIN_ROOT}` arg -> `RULEBOOK_PLUGIN_ROOT` -> harness `*_PLUGIN_ROOT` env vars -> `CODEX_HOME` / `CLAUDE_CONFIG_DIR` / `GEMINI_CONFIG_DIR` direct or cached plugin folders.
 
 At any time inside an active session, call `rules_status` (or `node scripts/rulebook.mjs status`) and check `pluginRoot` to confirm your local checkout is executing rather than a cached install.
+
+## Built-In Zero-Drop Plugin & Studio Hot-Reload (`lib/hot-reload.mjs`)
+
+Both `node scripts/rulebook.mjs mcp` and `node scripts/rulebook.mjs dashboard` run under Rulebook's built-in zero-dependency hot-reload supervisor by default (disable anytime with `--no-hot-reload` or `RULEBOOK_NO_HOT_RELOAD=1`):
+
+1. **Zero-Drop Stdio MCP Hot-Swap**: Keeps the parent MCP host's (`Antigravity`, `Claude Code`, `Codex`, `Cursor`) `stdin`/`stdout` pipes permanently connected while watching `lib/`, `scripts/`, `references/`, `capabilities.json`, and `package.json`. Edited JS/ESM files are syntax-checked via `node --check` before swapping (so mid-save syntax errors never crash the active worker), the `initialize` handshake is replayed silently to the new worker, parked `rulebook_dashboard_watch` long-polls migrate seamlessly, in-flight tool calls drain cleanly, and MCP `notifications/tools/list_changed` + `notifications/resources/list_changed` fire automatically.
+2. **Automatic `studio/*` Rebuild & Live CSS/Bundle Hot-Reload**: When `studio/*.ts`, `studio/styles.css`, `studio/build-dashboard.mjs`, or `assets/logo.svg` changes and `esbuild` is available, the supervisor automatically rebuilds `assets/dashboard.html` in the background. Stylesheet-only changes hot-swap `<style>` live in-DOM (`ui-css` over SSE and `uiCss` over SEP-1865 `rulebook_dashboard_watch`) with zero page or pane reload; script changes trigger automatic `ui-reload` in browser tabs and a rebuild toast in SEP-1865 panes.
+3. **Port-Preserving `rulebook dashboard` Supervisor**: Restarts the local HTTP + SSE server on the exact same bound TCP port whenever `lib/*.mjs` or `scripts/*.mjs` changes, without opening duplicate browser tabs.
 
 ## Pre-Commit Docs-Sync & Hygiene Hook
 

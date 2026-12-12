@@ -159,12 +159,38 @@ function applyTheme(theme: ThemeId, origin: ThemeWipeOrigin | null): void {
 
 let hasLoadedOnce = false;
 let currentRevision: string | null = null;
+let currentUiRevision: string | null = null;
+let currentCssRevision: string | null = null;
+let currentJsRevision: string | null = null;
+
+function recordBundleRevisions(
+  uiRev?: string | null,
+  cssRev?: string | null,
+  jsRev?: string | null,
+): void {
+  if (typeof uiRev === "string" && uiRev.length > 0) currentUiRevision = uiRev;
+  if (typeof cssRev === "string" && cssRev.length > 0) currentCssRevision = cssRev;
+  if (typeof jsRev === "string" && jsRev.length > 0) currentJsRevision = jsRev;
+}
+
+function applyLiveStylesheet(cssText: string): void {
+  const styleEl = document.head.querySelector("style");
+  if (styleEl && styleEl.textContent !== cssText) {
+    styleEl.textContent = cssText;
+  }
+  setState({
+    liveLink: "live",
+    livePulseSeq: uiState.livePulseSeq + 1,
+    lastEvent: "hot-reloaded styles.css",
+  });
+}
 
 function applyIncomingSnapshot(raw: unknown, applyInitialView: boolean, event?: string, isLivePush = false): boolean {
   if (!isDashboardSnapshot(raw)) return false;
   if (typeof raw.revision === "string" && raw.revision.length > 0) {
     currentRevision = raw.revision;
   }
+  recordBundleRevisions(raw.uiRevision, raw.cssRevision, raw.jsRevision);
   const init = raw.initialView;
   const hubCount = raw.metrics.hubCount;
   const loadedEvent = `${hasLoadedOnce ? "refreshed" : "loaded"} ${hubCount} ${hubCount === 1 ? "hub" : "hubs"}`;
@@ -393,7 +419,11 @@ let mcpWatchActive = false;
 
 function startStandaloneSseStream(): void {
   if (activeSse !== null || typeof window.EventSource !== "function") return;
-  const url = currentRevision ? `/api/events?since=${encodeURIComponent(currentRevision)}` : "/api/events";
+  const params = new URLSearchParams();
+  if (currentRevision) params.set("since", currentRevision);
+  if (currentUiRevision) params.set("ui", currentUiRevision);
+  const qs = params.toString();
+  const url = qs ? `/api/events?${qs}` : "/api/events";
   const source = new window.EventSource(url);
   activeSse = source;
 
@@ -404,14 +434,40 @@ function startStandaloneSseStream(): void {
   source.addEventListener("ready", (ev) => {
     try {
       const parsed: unknown = JSON.parse((ev as MessageEvent<string>).data);
-      if (typeof parsed === "object" && parsed !== null && "revision" in parsed) {
-        const rev = (parsed as { readonly revision?: unknown }).revision;
-        if (typeof rev === "string" && currentRevision === null) currentRevision = rev;
+      if (typeof parsed === "object" && parsed !== null) {
+        const rec = parsed as Readonly<Record<string, unknown>>;
+        if (typeof rec["revision"] === "string" && currentRevision === null) currentRevision = rec["revision"];
+        recordBundleRevisions(
+          typeof rec["uiRevision"] === "string" ? rec["uiRevision"] : null,
+          typeof rec["cssRevision"] === "string" ? rec["cssRevision"] : null,
+          typeof rec["jsRevision"] === "string" ? rec["jsRevision"] : null,
+        );
       }
     } catch {
       // ignore malformed greeting
     }
     if (uiState.liveLink !== "live") setState({ liveLink: "live" });
+  });
+
+  source.addEventListener("ui-css", (ev) => {
+    try {
+      const parsed: unknown = JSON.parse((ev as MessageEvent<string>).data);
+      if (typeof parsed === "object" && parsed !== null) {
+        const rec = parsed as Readonly<Record<string, unknown>>;
+        recordBundleRevisions(
+          typeof rec["uiRevision"] === "string" ? rec["uiRevision"] : null,
+          typeof rec["cssRevision"] === "string" ? rec["cssRevision"] : null,
+          null,
+        );
+        if (typeof rec["css"] === "string") applyLiveStylesheet(rec["css"]);
+      }
+    } catch {
+      // ignore malformed ui-css frame
+    }
+  });
+
+  source.addEventListener("ui-reload", () => {
+    window.location.reload();
   });
 
   source.addEventListener("snapshot", (ev) => {
@@ -464,6 +520,9 @@ function startMcpLiveWatchLoop(): void {
           name: "rulebook_dashboard_watch",
           arguments: {
             ...(currentRevision ? { since_revision: currentRevision } : {}),
+            ...(currentUiRevision ? { since_ui_revision: currentUiRevision } : {}),
+            ...(currentCssRevision ? { since_css_revision: currentCssRevision } : {}),
+            ...(currentJsRevision ? { since_js_revision: currentJsRevision } : {}),
             timeout_ms: 25000,
           },
         });
@@ -473,11 +532,26 @@ function startMcpLiveWatchLoop(): void {
           continue;
         }
         const parsed = parseLiveWatchEvent(res.structuredContent);
+        if (parsed?.uiChanged) {
+          recordBundleRevisions(parsed.uiRevision, parsed.cssRevision, parsed.jsRevision);
+          if (parsed.cssChanged && parsed.uiCss !== null) {
+            applyLiveStylesheet(parsed.uiCss);
+          }
+          if (parsed.jsChanged) {
+            setState({
+              liveLink: "live",
+              livePulseSeq: uiState.livePulseSeq + 1,
+              lastEvent: "hot-reloaded studio bundle",
+            });
+            pushToast("Studio script rebuilt on disk. Reopen the pane to run the new script.");
+          }
+        }
         if (parsed?.changed && parsed.snapshot !== null) {
           const label = parsed.changedFile ? `live: ${parsed.changedFile}` : "live update";
           applyIncomingSnapshot(parsed.snapshot, false, label, true);
-        } else {
+        } else if (!parsed?.uiChanged) {
           if (parsed?.revision) currentRevision = parsed.revision;
+          recordBundleRevisions(parsed?.uiRevision, parsed?.cssRevision, parsed?.jsRevision);
           if (uiState.liveLink !== "live") setState({ liveLink: "live" });
         }
       } catch {

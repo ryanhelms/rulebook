@@ -6,13 +6,13 @@ status: stable
 tags: [reference, cli, mcp, tools, resources, dashboard, mcp-apps, sse, env, spi, policies, optimize]
 generated:
   by: rulebook/0.7.0
-  at: "2026-12-11T23:10:00Z"
+  at: "2026-12-12T00:10:00Z"
 stale_after: "2027-06-11T00:00:00Z"
 ---
 
 # CLI & MCP Reference
 
-Rulebook exposes both a **CLI** (`node scripts/rulebook.mjs <command>`) and a zero-dependency **stdio JSON-RPC 2.0 MCP server** (`node scripts/rulebook.mjs mcp`, supporting MCP protocol versions `2025-11-25`, `2025-06-18`, `2025-03-26`, and `2024-11-05`, with a 2 MiB max frame size).
+Rulebook exposes both a **CLI** (`node scripts/rulebook.mjs <command>`) and a zero-dependency **stdio JSON-RPC 2.0 MCP server** (`node scripts/rulebook.mjs mcp [--no-hot-reload]`, supporting MCP protocol versions `2025-11-25`, `2025-06-18`, `2025-03-26`, and `2024-11-05`, with a 2 MiB max frame size and built-in zero-drop hot-reload supervision via `lib/hot-reload.mjs`).
 
 All `rules_*` and `hub_subscribe` / `hub_sync` tools accept `scope: "project" | "global"` (default `"project"`) and optional `repo_path` (CLI equivalents: `--global` or `--repo <dir>`).
 
@@ -99,6 +99,7 @@ Served via `resources/list` and `resources/read`:
 | `CODEX_HOME` | Override OpenAI Codex global directory (default `~/.codex`) |
 | `GEMINI_CONFIG_DIR` | Override Google Antigravity global directory (default `~/.gemini/config`) |
 | `RULEBOOK_NO_OPTIMIZE_HINTS` | Set to `1` to suppress lifecycle optimization nudges in hooks, MCP responses, and pre-commit |
+| `RULEBOOK_NO_HOT_RELOAD` | Set to `1` (or pass `--no-hot-reload`) to bypass the built-in zero-drop `mcp` / `dashboard` hot-reload supervisor and run in a single worker process |
 | `RULEBOOK_HUB_TRANSPORT` | Optional default hub transport override (`auto` \| `stream` \| `github` \| `gist` \| `gitlab` \| `ssh` \| `gdrive` \| `s3` \| `r2` \| `https` \| `git`) |
 | `RULEBOOK_GITHUB_TOKEN` | Token for cloneless GitHub / Gist streaming (falls back to `GITHUB_TOKEN`, `GH_TOKEN`, `gh auth token`, `git credential fill`, or anonymous `codeload`) |
 | `RULEBOOK_GITLAB_TOKEN` | Token for cloneless GitLab streaming (falls back to `GITLAB_TOKEN`, `GL_TOKEN`, or `git credential fill`) |

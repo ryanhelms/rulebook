@@ -243,6 +243,9 @@ export interface OptimizationSummaryView {
 export interface DashboardSnapshot {
   readonly ok: boolean;
   readonly revision?: string | undefined;
+  readonly uiRevision?: string | undefined;
+  readonly cssRevision?: string | undefined;
+  readonly jsRevision?: string | undefined;
   readonly generatedAt: string;
   readonly initialView?: {
     readonly tab?: DashboardTabId | undefined;
@@ -308,6 +311,13 @@ export interface LiveWatchEventPayload {
   readonly changedFile: string | null;
   readonly changedScope: string | null;
   readonly snapshot: DashboardSnapshot | null;
+  readonly uiChanged: boolean;
+  readonly cssChanged: boolean;
+  readonly jsChanged: boolean;
+  readonly uiRevision: string | null;
+  readonly cssRevision: string | null;
+  readonly jsRevision: string | null;
+  readonly uiCss: string | null;
 }
 
 export function parseLiveWatchEvent(value: unknown): LiveWatchEventPayload | null {
@@ -317,13 +327,27 @@ export function parseLiveWatchEvent(value: unknown): LiveWatchEventPayload | nul
   const changedScope = typeof value["changedScope"] === "string" ? value["changedScope"] : null;
   const rawSnap = value["snapshot"];
   const snapshot = isDashboardSnapshot(rawSnap) ? rawSnap : null;
-  const changed = typeof value["changed"] === "boolean" ? value["changed"] : snapshot !== null;
+  const uiChanged = value["uiChanged"] === true;
+  const cssChanged = value["cssChanged"] === true;
+  const jsChanged = value["jsChanged"] === true;
+  const uiRevision = typeof value["uiRevision"] === "string" ? value["uiRevision"] : snapshot?.uiRevision ?? null;
+  const cssRevision = typeof value["cssRevision"] === "string" ? value["cssRevision"] : snapshot?.cssRevision ?? null;
+  const jsRevision = typeof value["jsRevision"] === "string" ? value["jsRevision"] : snapshot?.jsRevision ?? null;
+  const uiCss = typeof value["uiCss"] === "string" ? value["uiCss"] : null;
+  const changed = typeof value["changed"] === "boolean" ? value["changed"] : snapshot !== null || uiChanged;
   return {
     changed,
     revision: revision ?? snapshot?.revision ?? null,
     changedFile,
     changedScope,
     snapshot,
+    uiChanged,
+    cssChanged,
+    jsChanged,
+    uiRevision,
+    cssRevision,
+    jsRevision,
+    uiCss,
   };
 }
 
