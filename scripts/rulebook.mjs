@@ -76,6 +76,10 @@ import {
   resolveRepoRoot,
 } from '../lib/config.mjs';
 import { serveMcp } from '../lib/mcp.mjs';
+import {
+  runHotReloadDashboardSupervisor,
+  runHotReloadMcpSupervisor,
+} from '../lib/hot-reload.mjs';
 
 const LIB_DIR = fileURLToPath(new URL('../lib', import.meta.url));
 
@@ -506,7 +510,15 @@ async function main() {
   }
 
   if (cmd === 'mcp') {
-    await serveMcp();
+    const noHotReload =
+      process.env.RULEBOOK_MCP_WORKER === '1' ||
+      process.env.RULEBOOK_NO_HOT_RELOAD === '1' ||
+      rest.includes('--no-hot-reload');
+    if (noHotReload) {
+      await serveMcp();
+    } else {
+      await runHotReloadMcpSupervisor({ entryScript: fileURLToPath(import.meta.url) });
+    }
     return;
   }
 
@@ -954,6 +966,20 @@ async function main() {
       return;
     }
     const port = flags.port !== undefined ? Number.parseInt(String(flags.port), 10) : 0;
+    const noHotReload =
+      process.env.RULEBOOK_DASHBOARD_WORKER === '1' ||
+      process.env.RULEBOOK_NO_HOT_RELOAD === '1' ||
+      Boolean(flags['no-hot-reload']);
+    if (!noHotReload) {
+      await runHotReloadDashboardSupervisor({
+        entryScript: fileURLToPath(import.meta.url),
+        port,
+        openBrowser: !flags['no-open'],
+        initialTab,
+        focusHub,
+      });
+      return;
+    }
     const srv = await startDashboardServer({
       port,
       defaultCwd: process.cwd(),
@@ -964,6 +990,11 @@ async function main() {
     process.stdout.write(
       `${JSON.stringify({ ok: true, url: srv.url, port: srv.port, message: 'Rulebook Network Dashboard running (press Ctrl+C to stop).' }, null, 2)}\n`,
     );
+    for (const sig of ['SIGINT', 'SIGTERM']) {
+      process.once(sig, () => {
+        void srv.close().finally(() => process.exit(0));
+      });
+    }
     return;
   }
 
