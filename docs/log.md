@@ -1,5 +1,11 @@
 # Documentation Log
 
+## 2026-12-12
+
+- Updated the Rulebook site to use the shared Helms styles and locally hosted fonts. The optional guide adapter keeps the existing landing page and documentation available by default.
+- Documented the [website dependency workflow](workflows/local-development.md), including `npm --prefix site run sync:deps -- --dry-run`. Failed lookups leave manifests untouched. Direct updates require successful verification and a GitHub App token. Otherwise the workflow proposes resolved updates in a pull request.
+- Aligned the local dependency preview with the workflow. Both check only `site/`. Regenerating the workflow preserves that scope and `direct` mode.
+
 ## 2026-12-11
 
 - Built zero-dependency plugin & Studio hot-reload directly into `rulebook.mjs mcp` and `rulebook.mjs dashboard` (`lib/hot-reload.mjs`, `scripts/rulebook.mjs`, `lib/dashboard.mjs`, `lib/mcp.mjs`, `studio/{types,main}.ts`, `assets/dashboard.html`): blue/green stdio MCP worker hot-swap on `lib/`, `scripts/`, `references/`, `capabilities.json`, and `package.json` edits with `node --check` syntax gating (mid-save syntax errors never crash the live worker), silent `initialize` replay, parked `rulebook_dashboard_watch` migration, `notifications/{tools,resources}/list_changed`, automatic background `studio/*` -> `assets/dashboard.html` rebuilds, live zero-reload `<style>` hot-swapping (`ui-css` over SSE & `uiCss` over SEP-1865 watch), automatic browser `ui-reload` on script changes, and port-preserving `dashboard` server restarts (verified in `test/hot-reload.test.mjs`). See [Local Development & Zero-Install Testing](workflows/local-development.md) and [CLI & MCP Reference](reference/cli-and-mcp.md).
