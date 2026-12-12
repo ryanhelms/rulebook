@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "description": "Canonical cross-harness rules manager and provider reference MCP server for Claude Code, OpenAI Codex, and Google Antigravity.",
-  "repository": "https://github.com/ryanhelms/rulebook",
-  "homepage": "https://github.com/ryanhelms/rulebook",
+  "repository": "https://github.com/Helms-AI/rulebook",
+  "homepage": "https://github.com/Helms-AI/rulebook",
   "engines": {
     "node": ">=22"
   },

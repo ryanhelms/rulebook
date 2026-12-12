@@ -6,8 +6,8 @@ status: stable
 tags: [development, testing, mcp, hot-reload, packaging, pre-commit, hooks, website]
 generated:
   by: rulebook/0.7.0
-  at: "2026-12-12T16:21:45Z"
-stale_after: "2027-06-12T16:21:45Z"
+  at: "2026-12-12T18:52:58Z"
+stale_after: "2027-06-12T18:52:58Z"
 ---
 
 # Local Development & Zero-Install Testing
@@ -86,6 +86,8 @@ Both `node scripts/rulebook.mjs mcp` and `node scripts/rulebook.mjs dashboard` r
 3. **Port-Preserving `rulebook dashboard` Supervisor**: Restarts the local HTTP + SSE server on the exact same bound TCP port whenever `lib/*.mjs` or `scripts/*.mjs` changes, without opening duplicate browser tabs.
 
 ## Website development
+
+Use [Helms-AI/rulebook](https://github.com/Helms-AI/rulebook) as the repository in both `site/plugin.site.json` and `site/deploy.config.json`. The shared packages still use the `@ryanhelms` scope.
 
 The Rulebook site uses the shared Helms design tokens and components from `@ryanhelms/tokens` and `@ryanhelms/ui`. The build serves Space Grotesk, Geist and Geist Mono locally with their Open Font Licenses. The default landing page reads `site/plugin.site.json` and uses `@ryanhelms/docs` for `/docs`. To add local guide pages, pass a `GuideExtension` to `<App extension={extension} />` with navigation links, search entries and a page renderer. Rulebook leaves this extension disabled by default.
 

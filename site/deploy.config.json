@@ -1,7 +1,7 @@
 {
   "configured": true,
   "pluginName": "rulebook",
-  "repository": "https://github.com/ryanhelms/rulebook",
+  "repository": "https://github.com/Helms-AI/rulebook",
   "marketplace": "ryanhelms/marketplace",
   "marketplaceAlias": "ryanhelms",
   "sitePath": "site",

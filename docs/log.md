@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Updated the [website configuration](workflows/local-development.md) to point to `Helms-AI/rulebook` after the GitHub transfer.
 - Updated the Rulebook site to use the shared Helms styles and locally hosted fonts. The optional guide adapter keeps the existing landing page and documentation available by default.
 - Documented the [website dependency workflow](workflows/local-development.md), including `npm --prefix site run sync:deps -- --dry-run`. Failed lookups leave manifests untouched. Direct updates require successful verification and a GitHub App token. Otherwise the workflow proposes resolved updates in a pull request.
 - Aligned the local dependency preview with the workflow. Both check only `site/`. Regenerating the workflow preserves that scope and `direct` mode.
