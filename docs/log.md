@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Updated [site dependency sync](workflows/local-development.md) and its workflow generator to request a repository-scoped token from Helms AI Site Sync.
 - Updated [package setup](workflows/local-development.md) to use the `@helms-ai` scope on GitHub Packages. Other dependencies continue to install from npm. Website provisioning now uses `Helms-AI/plugin-deploy-vault`.
 - [Version 0.7.1](workflows/local-development.md) — Updated the plugin and website repository links to Helms-AI/rulebook after the transfer.
 - Updated the [website configuration](workflows/local-development.md) to point to `Helms-AI/rulebook` after the GitHub transfer.
