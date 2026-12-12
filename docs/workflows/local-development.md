@@ -3,11 +3,11 @@ type: Playbook
 title: Local Development & Zero-Install Testing
 description: Test, validate, and debug Rulebook directly from a local git checkout across Claude Code, OpenAI Codex, and Google Antigravity without installing a cached copy.
 status: stable
-tags: [development, testing, mcp, hot-reload, packaging, pre-commit, hooks]
+tags: [development, testing, mcp, hot-reload, packaging, pre-commit, hooks, website]
 generated:
   by: rulebook/0.7.0
-  at: "2026-12-12T00:10:00Z"
-stale_after: "2027-06-12T00:00:00Z"
+  at: "2026-12-12T16:21:45Z"
+stale_after: "2027-06-12T16:21:45Z"
 ---
 
 # Local Development & Zero-Install Testing
@@ -84,6 +84,22 @@ Both `node scripts/rulebook.mjs mcp` and `node scripts/rulebook.mjs dashboard` r
 1. **Zero-Drop Stdio MCP Hot-Swap**: Keeps the parent MCP host's (`Antigravity`, `Claude Code`, `Codex`, `Cursor`) `stdin`/`stdout` pipes permanently connected while watching `lib/`, `scripts/`, `references/`, `capabilities.json`, and `package.json`. Edited JS/ESM files are syntax-checked via `node --check` before swapping (so mid-save syntax errors never crash the active worker), the `initialize` handshake is replayed silently to the new worker, parked `rulebook_dashboard_watch` long-polls migrate seamlessly, in-flight tool calls drain cleanly, and MCP `notifications/tools/list_changed` + `notifications/resources/list_changed` fire automatically.
 2. **Automatic `studio/*` Rebuild & Live CSS/Bundle Hot-Reload**: When `studio/*.ts`, `studio/styles.css`, `studio/build-dashboard.mjs`, or `assets/logo.svg` changes and `esbuild` is available, the supervisor automatically rebuilds `assets/dashboard.html` in the background. Stylesheet-only changes hot-swap `<style>` live in-DOM (`ui-css` over SSE and `uiCss` over SEP-1865 `rulebook_dashboard_watch`) with zero page or pane reload; script changes trigger automatic `ui-reload` in browser tabs and a rebuild toast in SEP-1865 panes.
 3. **Port-Preserving `rulebook dashboard` Supervisor**: Restarts the local HTTP + SSE server on the exact same bound TCP port whenever `lib/*.mjs` or `scripts/*.mjs` changes, without opening duplicate browser tabs.
+
+## Website development
+
+The Rulebook site uses the shared Helms design tokens and components from `@ryanhelms/tokens` and `@ryanhelms/ui`. The build serves Space Grotesk, Geist and Geist Mono locally with their Open Font Licenses. The default landing page reads `site/plugin.site.json` and uses `@ryanhelms/docs` for `/docs`. To add local guide pages, pass a `GuideExtension` to `<App extension={extension} />` with navigation links, search entries and a page renderer. Rulebook leaves this extension disabled by default.
+
+From the repository root, preview shared package updates without editing manifests or lockfiles.
+
+```bash
+npm --prefix site run sync:deps -- --dry-run
+```
+
+In `site/deploy.config.json`, `orgDeps.dirs` limits the preview to `site/package.json`. The dry run leaves the manifest and lockfile unchanged. When applying updates, the synchronizer resolves every eligible package before writing the manifest. If a lookup fails or returns an invalid version, check GitHub Packages read access and retry.
+
+The `sync-ryanhelms-deps` workflow checks `site/` on package notifications, daily at 07:00 UTC and on manual runs. Regenerating the workflow preserves `orgDeps.dirs` and `orgDeps.commitMode` from `site/deploy.config.json`.
+
+With `orgDeps.commitMode` set to `direct`, the workflow pushes updates to `main` only if installation, type checking, tests and the build all pass and GitHub issues an App token. If verification fails or the token is unavailable, the workflow opens or updates a pull request for review.
 
 ## Pre-Commit Docs-Sync & Hygiene Hook
 

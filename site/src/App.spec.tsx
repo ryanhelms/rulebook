@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
+import type { GuideExtension } from './templates/GuideSite';
 import { resolveVersionMeta } from '../scripts/resolve-version.mjs';
 
 const TEST_META = {
@@ -32,6 +33,23 @@ describe('Plugin site template', () => {
     fireEvent.click(docsLinks[0]!);
     expect(window.location.pathname).toBe('/docs');
     expect(screen.getByRole('heading', { level: 1, name: /documentation/i })).toBeInTheDocument();
+  });
+
+  it('keeps local guide pages accessible from documentation when an extension is supplied', () => {
+    const extension: GuideExtension = {
+      navigation: [{ label: 'Examples', href: '/examples' }],
+      entries: [],
+      renderPage: (path) => path === '/examples' && <h1>Rule examples</h1>,
+    };
+    window.history.replaceState(null, '', '/docs');
+    render(<App extension={extension} />);
+    expect(screen.getByRole('heading', { level: 1, name: /documentation/i })).toBeInTheDocument();
+
+    const nav = within(screen.getByRole('navigation', { name: 'Primary' }));
+    fireEvent.click(nav.getByRole('link', { name: 'Examples' }));
+    expect(window.location.pathname).toBe('/examples');
+    expect(screen.getByRole('heading', { name: 'Rule examples' })).toBeInTheDocument();
+    expect(nav.getByRole('link', { name: 'Examples' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('switches harness install commands when selecting another tab', () => {
